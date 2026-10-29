@@ -1,0 +1,1826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Savings Tracker</title>
+<style>
+:root{
+  --bg:#f4f6f5; --card:#ffffff; --ink:#14201e; --muted:#5d6d69; --line:#e1e8e6;
+  --accent:#0f766e; --accent-ink:#ffffff; --p1:#e11d74; --p2:#2563eb;
+  --dep:#15803d; --wd:#b91c1c; --soft:#e7f3f1; --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+:root[data-theme="dark"]{
+  --bg:#0e1514; --card:#18211f; --ink:#e8f0ee; --muted:#9bb0ab; --line:#26332f;
+  --accent:#2dd4bf; --accent-ink:#04201c; --p1:#f472b6; --p2:#60a5fa;
+  --dep:#4ade80; --wd:#f87171; --soft:#1c2c29; --shadow:none;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1514; --card:#18211f; --ink:#e8f0ee; --muted:#9bb0ab; --line:#26332f;
+    --accent:#2dd4bf; --accent-ink:#04201c; --p1:#f472b6; --p2:#60a5fa;
+    --dep:#4ade80; --wd:#f87171; --soft:#1c2c29; --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}
+body{padding-top:env(safe-area-inset-top);padding-bottom:calc(76px + env(safe-area-inset-bottom));min-height:100vh}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header.top h1{font-size:20px;margin:0;letter-spacing:.2px}
+header.top .sub{font-size:12px;color:var(--muted)}
+header.top .gear{border:none;background:var(--soft);color:var(--ink);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+header.top .gear svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{padding:0 14px 20px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.hero{background:var(--accent);color:var(--accent-ink);border:none}
+.hero h2{color:inherit;opacity:.85}
+.hero .big{font-size:38px;font-weight:800;letter-spacing:-.5px}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+.row .btn{margin-top:0}
+.mini{border-radius:16px;padding:14px;background:var(--card);border:1px solid var(--line)}
+.mini .nm{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+.mini .v{font-size:21px;font-weight:800;margin-top:4px}
+.bar{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.split{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--soft)}
+.muted{color:var(--muted);font-size:13px}
+.dep{color:var(--dep)} .wd{color:var(--wd)}
+.list .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:none}
+.dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:15px}
+.item .mid{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:800;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);text-align:right;padding:4px 2px}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 2px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+tr[data-ym],tr[data-year]{cursor:pointer}
+tr.dim td{color:var(--muted)}
+label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;min-height:50px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+input.amount{font-size:34px;font-weight:800;text-align:center;padding:16px}
+input.pin{text-align:center;font-size:24px;letter-spacing:8px;font-weight:800}
+.amtwrap{display:flex;gap:8px;align-items:stretch}
+.amtwrap input{flex:1;min-width:0}
+.amtwrap button{width:64px;border:none;border-radius:14px;font:inherit;font-weight:800;font-size:18px;background:var(--soft);color:var(--ink)}
+.amtwrap button#ac{background:var(--wd);color:#fff;font-size:16px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:none;background:transparent;color:var(--ink);font:inherit;font-weight:700;padding:12px 6px;border-radius:11px;min-height:46px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.seg button.on.wdb{background:var(--wd);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-top:0}
+.chips.scroll .chip{flex:none}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;padding:9px 14px;border-radius:99px;min-height:40px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn{display:block;width:100%;border:none;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:800;font-size:17px;padding:16px;border-radius:16px;min-height:54px;margin-top:18px}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn.danger{background:var(--wd);color:#fff}
+.btn.sm{font-size:15px;padding:12px;min-height:46px;margin-top:10px}
+.btn:disabled{opacity:.6}
+.link{border:none;background:none;color:var(--accent);font:inherit;font-weight:700;padding:10px 0 0;min-height:40px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom button{flex:1;border:none;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:54px}
+nav.bottom button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.bottom button.on{color:var(--accent)}
+nav.bottom button.add span.plus{background:var(--accent);color:var(--accent-ink);width:50px;height:50px;border-radius:50%;display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+nav.bottom button.add.on{color:var(--muted)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none}
+.sheet-bg.show{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}
+.date-h{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:14px 4px 6px}
+.plan .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.plan .name{font-weight:800;font-size:17px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:none}
+.kv b{text-align:right}
+.mbar{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 12px}
+.mbar div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.mbar div.cur{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+.mlab{display:flex;gap:4px;font-size:10px;color:var(--muted);text-align:center}
+.mlab span{flex:1}
+.dbar{display:flex;gap:4px;height:90px;align-items:flex-end}
+.dc{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%}
+.dc i{flex:1;min-height:2px;border-radius:3px 3px 0 0}
+.dc i.d{background:var(--dep)} .dc i.w{background:var(--wd)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.blk{background:var(--soft);border-radius:16px;padding:12px 14px;margin-top:12px}
+.blk label{margin-top:0}
+.blk .q{font-weight:700;margin:2px 0 8px}
+.err{color:var(--wd);font-size:13px;font-weight:600;min-height:18px;margin-top:4px}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted);margin-top:12px}
+.sec{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sec:last-child{border-bottom:none}
+.sec .when{color:var(--muted);font-size:12px;white-space:nowrap;min-width:84px}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.rt table{min-width:100%}.rt th,.rt td{white-space:nowrap;padding-left:8px;padding-right:4px}.rt td.nt{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+details.rb>summary{font-weight:800;list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+details.rb>summary::-webkit-details-marker{display:none}
+@media print{header.top,nav.bottom,.noprint,.toast,.sheet-bg{display:none!important}body{padding:0}
+:root,:root[data-theme],:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--ink:#000;--muted:#444;--line:#ccc;--soft:#eee;--accent:#0f766e;--accent-ink:#000;--dep:#15803d;--wd:#b91c1c}
+.card{box-shadow:none;break-inside:avoid}.hero{background:#eee!important;color:#000!important}.rt{overflow:visible!important}.rt td.nt{max-width:none}}
+.bn{position:absolute;top:-2px;right:-2px;background:var(--wd);color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;place-items:center;padding:0 4px}
+.conf{position:absolute;inset:0;overflow:hidden;pointer-events:none}.conf i{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(540deg)}}
+header.top .gear.open{background:var(--accent);color:var(--accent-ink)}
+.card,.hero,.mini{border-radius:var(--rad,18px)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{0%{transform:scale(.88)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes grow{from{width:0}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+@keyframes floatup{from{opacity:1}to{transform:translateY(-150px) scale(1.4);opacity:0}}
+#view.enter>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+#view.enter>*:nth-child(2){animation-delay:.05s}#view.enter>*:nth-child(3){animation-delay:.1s}#view.enter>*:nth-child(4){animation-delay:.15s}#view.enter>*:nth-child(n+5){animation-delay:.2s}
+#view.enter .bar>i{animation:grow .9s cubic-bezier(.2,.8,.2,1)}
+.btn,.chip,#nav button{transition:transform .12s,background .2s}.btn:active,.chip:active{transform:scale(.96)}
+#nav button.on{animation:pop .35s}
+.mascot{display:inline-block;font-size:20px;line-height:1;margin-left:6px;vertical-align:middle;animation:bob 2.8s ease-in-out infinite}
+.fx{position:fixed;pointer-events:none;z-index:60;font-size:26px;animation:floatup 1.2s ease-out forwards}
+html[data-anim="calm"] #view.enter>*{animation-duration:.2s;animation-delay:0s}
+html[data-anim="calm"] .mascot,html[data-anim="calm"] .fx,html[data-anim="calm"] #nav button.on{animation:none}
+html[data-anim="off"] *,html[data-anim="off"] *::before{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){#view.enter>*,.mascot,.fx{animation:none!important}}
+.row.wrap{flex-wrap:wrap}.row.wrap>*{flex:1 1 42%}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1 id="appTitle">Savings Tracker</h1><div class="sub" id="subtitle"></div></div>
+  <div style="display:flex;gap:8px"><button class="gear" id="bell" aria-label="Alerts" style="position:relative;font-size:19px">🔔<b id="bellN" class="bn" style="display:none"></b></button><button class="gear" data-open="more" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg></button></div>
+</header>
+<main id="view"></main>
+
+<nav class="bottom" id="nav">
+  <button data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Logbook</button>
+  <button data-v="add" class="add"><span class="plus"><svg viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
+  <button data-v="plans"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Plans</button>
+  <button data-v="report"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="fileCsv" accept=".csv,text/csv,text/plain,.txt" hidden>
+
+<script>
+"use strict";
+/* ---------- Local database (IndexedDB) ---------- */
+const DB_NAME = "savings_tracker_db";
+let db;
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 4);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains("tx")) d.createObjectStore("tx", {keyPath:"id", autoIncrement:true});
+      if (!d.objectStoreNames.contains("plans")) d.createObjectStore("plans", {keyPath:"id", autoIncrement:true});
+      if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv", {keyPath:"k"});
+      if (!d.objectStoreNames.contains("sec")) d.createObjectStore("sec", {keyPath:"id", autoIncrement:true});
+      if (!d.objectStoreNames.contains("env")) d.createObjectStore("env", {keyPath:"id", autoIncrement:true});
+      if (!d.objectStoreNames.contains("bak")) d.createObjectStore("bak", {keyPath:"id", autoIncrement:true});
+      if (!d.objectStoreNames.contains("rcpt")) d.createObjectStore("rcpt", {keyPath:"id", autoIncrement:true});
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const store = (n, mode="readonly") => db.transaction(n, mode).objectStore(n);
+const getAll = n => req(store(n).getAll());
+const put = (n, v) => req(store(n, "readwrite").put(v));
+const del = (n, k) => req(store(n, "readwrite").delete(k));
+const clearStore = n => req(store(n, "readwrite").clear());
+
+/* ---------- State ---------- */
+const DEFAULTS = {
+  title: "Savings Tracker",
+  names: {p1: "Atiya", p2: "Marky"}, ids: ["p1", "p2"], off: {},
+  goal: 10000,
+  currency: "₱",
+  theme: "auto",
+  bothMode: "full",
+  rcDays: 3, autoBak: true, pal:"teal", anim:"full", mascot:"🐷", rad:"soft", font:"system", av:{p1:"", p2:""}, pc:{},
+  spend: [{n:"Jeepney fare", r:false}, {n:"Load", r:false}, {n:"Food", r:true}, {n:"Bills", r:true}, {n:"Medicine", r:true}, {n:"Other", r:true}]
+};
+let S = {...DEFAULTS};
+let TX = [], PLANS = [], SEC = [], AUTH = {p1:{}, p2:{}};
+let view = "home";
+let logFilter = {who:"all", type:"all", q:"", ym:""};
+const CFG0 = {title:"Savings report", period:"year", from:"", to:"", who:"all", type:"all", plans:[], min:"", max:"", q:"", group:"month", sort:"new", chart:true, totals:true, detail:false, seclog:false, cols:["date","person","type","plan","note","amount"]};
+let back = {v:"home", y:0};
+let ENV = [];
+let audF = "all";
+let NOTIFS = {list:[], fired:{}, base:false};
+let REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build"};
+const sortTx = l => l.sort((a,b) => b.ts - a.ts || b.id - a.id);
+
+async function loadAll(){
+  const kv = await getAll("kv");
+  const saved = kv.find(x => x.k === "settings");
+  if (saved) S = {...DEFAULTS, ...saved.v, names: {...DEFAULTS.names, ...(saved.v.names||{})}};
+  else {
+    S.v3 = 1; await saveSettings();
+    for (const n of ["General", "Weekly Savings", "Future Travel", "Future Date"])
+      await put("plans", {uid:uid(), name:n, date:"", target:0, notes:"", upd:Date.now()});
+  }
+  const au = kv.find(x => x.k === "auth");
+  AUTH = au ? au.v : {}; for (const p of (S.ids || ["p1", "p2"])) A(p);
+  TX = sortTx(await getAll("tx"));
+  PLANS = await getAll("plans");
+  if (!S.v3) { await migrate(); S.v3 = 1; await saveSettings(); TX = sortTx(TX); }
+  const nt = kv.find(x => x.k === "notifs"); NOTIFS = nt ? nt.v : {list:[], fired:{}, base:false};
+  ENV = await getAll("env");
+  const rt = kv.find(x => x.k === "reports"); REP.tpl = rt ? rt.v : [];
+  SEC = (await getAll("sec")).sort((a,b) => b.ts - a.ts || b.id - a.id);
+}
+const saveSettings = () => put("kv", {k:"settings", v:S});
+const saveAuth = () => put("kv", {k:"auth", v:AUTH});
+const fprint = async txt => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)))].map(x => x.toString(16).padStart(2, "0")).join("");
+const secHash = e => fprint([e.prev, e.ts, e.kind, e.person, e.detail].join("|"));
+let secQ = Promise.resolve();
+function logSec(kind, person, detail){
+  return secQ = secQ.then(async () => {
+    const all = (await getAll("sec")).sort((a, b) => a.id - b.id), last = all[all.length - 1];
+    const e = {ts:Date.now(), kind, person:person || "", detail:detail || "", prev:(last && last.h) || ""};
+    try { e.h = await secHash(e); } catch { e.prev = ""; }
+    await put("sec", e);
+    SEC = (await getAll("sec")).sort((a, b) => b.ts - a.ts || b.id - a.id);
+  });
+}
+async function chainStatus(){
+  const all = (await getAll("sec")).sort((a, b) => a.id - b.id); let prev = "", n = 0;
+  for (const e of all) {
+    if (!e.h) { prev = ""; continue; }
+    if (e.prev !== prev || await secHash(e) !== e.h) return {ok:false, n, bad:e.id};
+    prev = e.h; n++;
+  }
+  return {ok:true, n};
+}
+const showChain = r => { const c = $("#chain"); if (c) c.innerHTML = r.ok ? `✔ Log chain intact (${r.n} protected entries)` : `<b class="wd">⚠ The log was changed: chain breaks at entry #${r.bad}</b>`; };
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = new Intl.NumberFormat("en-PH", {minimumFractionDigits:2, maximumFractionDigits:2});
+const money = n => (n < 0 ? "-" : "") + S.currency + nf.format(Math.abs(n));
+const signed = t => (t.type === "Deposit" || (t.type === "Transfer" && t.dir === "in") ? 1 : -1) * t.amount;
+const net = list => list.reduce((a,t) => a + signed(t), 0);
+const sumBy = (list, type) => list.filter(t => t.type === type).reduce((s,t) => s + t.amount, 0);
+const nameOf = p => S.names[p] || ("Person " + String(p).slice(1));
+const DEFC = ["#e11d74", "#2563eb", "#16a34a", "#f59e0b", "#7c3aed", "#0891b2", "#dc2626", "#65a30d", "#c026d3", "#0d9488"];
+const defHex = p => DEFC[(+String(p).slice(1) - 1) % DEFC.length];
+const people = () => (S.ids || ["p1", "p2"]).filter(p => !(S.off && S.off[p]));
+const ppl = () => (S.ids || ["p1", "p2"]).filter(p => !(S.off && S.off[p]) || TX.some(t => t.person === p));
+const A = p => (AUTH[p] = AUTH[p] || {});
+const allName = () => people().length > 2 ? "Everyone" : "Both";
+const needOf = n => n <= 2 ? n : Math.floor(n * 0.7 + 0.5);
+const splitAmt = (total, ids) => { const c = Math.round(total * 100), b = Math.floor(c / ids.length); return ids.map((p, i) => [p, (b + (i === 0 ? c - b * ids.length : 0)) / 100]); };
+const colorOf = p => p === "p1" ? "var(--p1)" : p === "p2" ? "var(--p2)" : ((S.pc && S.pc[p]) || defHex(p));
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const fmtDate = ts => new Date(ts).toLocaleDateString("en-PH", {month:"short", day:"numeric", year:"numeric"});
+const fmtTime = ts => new Date(ts).toLocaleTimeString("en-PH", {hour:"numeric", minute:"2-digit"});
+const dayKey = ts => new Date(ts).toDateString();
+const ymKey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2400);
+}
+let sheetOnClose = null;
+function openSheet(html, onClose){
+  sheetOnClose = onClose || null;
+  $("#sheet").onclick = null;
+  $("#sheet").innerHTML = html;
+  $("#sheetBg").classList.add("show");
+}
+function closeSheet(){
+  $("#sheetBg").classList.remove("show");
+  const f = sheetOnClose; sheetOnClose = null; if (f) f();
+}
+$("#sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); });
+const PALS = [["teal", "Teal", "🌿"], ["rose", "Rose", "🌸", ["#db2777", "#fff", "#fce7f3", "#fdf4f8"], ["#f472b6", "#3b0a24", "#3a1a2b", "#1a0f15", "#251720"]],
+  ["lavender", "Lavender", "🔮", ["#7c3aed", "#fff", "#ede9fe", "#f6f3fd"], ["#a78bfa", "#1e1033", "#2a2240", "#120e1c", "#1c1730"]],
+  ["sunset", "Sunset", "🌅", ["#ea580c", "#fff", "#ffedd5", "#fdf6f0"], ["#fb923c", "#2a1204", "#3a2316", "#1a120d", "#251a14"]],
+  ["ocean", "Ocean", "🌊", ["#0369a1", "#fff", "#e0f2fe", "#f1f7fb"], ["#38bdf8", "#04202e", "#14303f", "#0b1419", "#131f27"]],
+  ["cocoa", "Cocoa", "🍫", ["#92400e", "#fff", "#fef3c7", "#faf6f0"], ["#d6a15e", "#2a1a08", "#33281a", "#16110b", "#211a12"]]];
+const MASC = ["🐷", "🐱", "🐶", "🐰", "🦊", "🐼", "🐥", "⭐", "🌈", "🪙"], AVS = ["", "🌸", "🐻", "🦊", "🐰", "🐱", "🐶", "🌙", "⭐"];
+const FONTS = {system:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', rounded:'ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif', classic:'Georgia,"Times New Roman",serif', playful:'"Comic Sans MS","Comic Neue","Chalkboard SE",cursive,system-ui'};
+(function(){ let css = ""; for (const [id, , , L, D] of PALS) { if (!L) continue;
+  const l = `--accent:${L[0]};--accent-ink:${L[1]};--soft:${L[2]};--bg:${L[3]};`, d = `--accent:${D[0]};--accent-ink:${D[1]};--soft:${D[2]};--bg:${D[3]};--card:${D[4]};`;
+  css += `html[data-pal="${id}"]{${l}}html[data-pal="${id}"][data-theme="dark"]{${d}}@media(prefers-color-scheme:dark){html[data-pal="${id}"]:not([data-theme="light"]){${d}}}`; }
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); })();
+const avOf = p => (S.av && S.av[p]) || "";
+function applyTheme(){
+  const r = document.documentElement;
+  if (S.pal && S.pal !== "teal") r.setAttribute("data-pal", S.pal); else r.removeAttribute("data-pal");
+  r.setAttribute("data-anim", S.anim || "full");
+  r.style.setProperty("--rad", {soft:"18px", round:"28px", sharp:"6px"}[S.rad || "soft"]);
+  r.style.setProperty("--font", FONTS[S.font || "system"]);
+  for (const p of ["p1", "p2"]) { const c = S.pc && S.pc[p]; if (c) r.style.setProperty("--" + p, c); else r.style.removeProperty("--" + p); }
+  applyTheme0();
+}
+function applyTheme0(){
+  if (S.theme === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", S.theme);
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0f766e";
+}
+function validAmount(v){
+  const n = Math.round(parseFloat(String(v).replace(/,/g, "")) * 100) / 100;
+  return isFinite(n) && n > 0 ? n : null;
+}
+
+/* ---------- Plans, sync ids, CSV helpers ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const isoLocal = ts => { const d = new Date(ts), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const mkKey = t => `${Math.floor(t.ts / 60000)}|${t.person}|${t.type}${t.dir || ""}|${t.amount.toFixed(2)}|${String(t.cat).toLowerCase()}`;
+async function migrate(){
+  for (const p of PLANS) {
+    if (!p.uid) p.uid = uid();
+    if (p.cat && p.cat !== p.name && !PLANS.some(q => q !== p && q.name === p.cat))
+      for (const t of TX) if (t.cat === p.cat) { t.cat = p.name; await put("tx", t); }
+    delete p.cat; await put("plans", p);
+  }
+  for (const c of new Set([...TX.map(t => t.cat), "General"]))
+    if (c && !PLANS.some(p => p.name === c)) { const p = {uid:uid(), name:c, date:"", target:0, notes:"", upd:Date.now()}; p.id = await put("plans", p); PLANS.push(p); }
+  for (const t of TX) if (!t.uid) { t.uid = uid(); await put("tx", t); }
+}
+const planOpts = sel => PLANS.filter(p => !p.closed || p.name === sel).map(p => `<option ${p.name === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("") + `<option value="__new">＋ New plan…</option>`;
+function planHint(n){
+  const p = PLANS.find(x => x.name === n); if (!p) return "";
+  const c = net(TX.filter(t => t.cat === n)), g = Number(p.target) || 0;
+  return g ? `${n}: ${money(c)} of ${money(g)} (${Math.round(Math.min(Math.max(c / g, 0), 1) * 100)}%)` : `${n}: ${money(c)} saved. No goal set for this plan.`;
+}
+function parseCsv(text){
+  text = text.replace(/^\uFEFF/, "");
+  const first = text.split(/\r?\n/)[0], d = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ";" : ",";
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i+1] === "\n") i++; row.push(cur); cur = ""; if (row.some(x => x !== "")) rows.push(row); row = []; }
+    else cur += c;
+  }
+  row.push(cur); if (row.some(x => x !== "")) rows.push(row);
+  return rows;
+}
+function downloadCsv(name, rows){
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  download(name, "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n"), "text/csv");
+}
+
+/* ---------- password and cognitive-password security ---------- */
+const enc = new TextEncoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const rndSalt = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); };
+const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, " ");
+async function hashSecret(secret, salt, alg){
+  if (alg === "p") {
+    if (!(window.crypto && crypto.subtle)) throw new Error("nosubtle");
+    const k = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({name:"PBKDF2", salt:enc.encode(salt), iterations:150000, hash:"SHA-256"}, k, 256));
+  }
+  // Fallback for browsers without WebCrypto: a salted, repeated mixing hash (weaker).
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57; const s = salt + "|" + secret;
+  for (let r = 0; r < 3000; r++) for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+}
+const newAlg = () => (window.crypto && crypto.subtle) ? "p" : "f";
+async function makeHash(secret){ const s = rndSalt(), alg = newAlg(); return {h: await hashSecret(secret, s, alg), s, alg}; }
+async function setCp(p, pw, nosave){ const a = A(p); a.cs = rndSalt(); a.pl = pw.length; a.cp = []; for (let i = 0; i < pw.length; i++) a.cp.push(await fprint(a.cs + "|" + (i + 1) + "|" + pw[i])); if (!nosave) await saveAuth(); }
+async function setPin(p, pin){ const a = A(p); a.pin = await makeHash(pin); a.fails = 0; a.until = 0; await setCp(p, pin, true); await saveAuth(); }
+async function setRecovery(p, q, a){ const x = A(p); x.q = q; x.ans = await makeHash(norm(a)); x.mustChange = false; await saveAuth(); }
+const hasPin = p => !!(AUTH[p] && AUTH[p].pin);
+const lockLeft = p => Math.max(0, Math.ceil(((AUTH[p] && AUTH[p].until) || 0) - Date.now()) / 1000);
+const lockSecs = p => Math.ceil(lockLeft(p));
+async function verifySecret(p, kind, val){
+  const a = A(p), rec = kind === "pin" ? a.pin : a.ans;
+  const good = (await hashSecret(kind === "pin" ? val : norm(val), rec.s, rec.alg)) === rec.h;
+  if (good) a.fails = 0;
+  else {
+    a.fails = (a.fails || 0) + 1;
+    await logSec("auth_fail", p, kind === "pin" ? "Wrong password" : "Wrong cognitive password answer");
+    if (a.fails >= 5) { a.until = Date.now() + 60000; a.fails = 0; await logSec("locked", p, "Locked for 1 minute after 5 wrong tries"); }
+  }
+  await saveAuth();
+  return good;
+}
+async function verifyPiece(p, pos, str){
+  const a = A(p); let good = str.length === pos.length;
+  for (let i = 0; good && i < pos.length; i++) good = (await fprint(a.cs + "|" + pos[i] + "|" + str[i])) === a.cp[pos[i] - 1];
+  if (good) a.fails = 0;
+  else { a.fails = (a.fails || 0) + 1; await logSec("auth_fail", p, "Wrong password characters"); if (a.fails >= 5) { a.until = Date.now() + 60000; a.fails = 0; await logSec("locked", p, "Locked for 1 minute after 5 wrong tries"); } }
+  await saveAuth(); return good;
+}
+const METHOD = {pin:"Password", recovery:"cognitive password", setup:"Password just created", absent:"absent, cognitive password"};
+const apprText = ap => Object.entries(ap || {}).filter(([k]) => /^p\d+$/.test(k)).map(([p, m]) => `${nameOf(p)} (${METHOD[m] || m})`).join(" · ");
+
+/* Setup / change sheet. mode: full (password + cognitive password), pin, rec */
+function setupSheet(p, mode, intro){
+  return new Promise(resolve => {
+    let done = false;
+    const needPin = mode !== "rec", needRec = mode !== "pin";
+    const title = mode === "full" ? "Create your password" : mode === "pin" ? "Change your password" : "Change your cognitive password";
+    openSheet(`<h3><span style="color:${colorOf(p)}">${esc(nameOf(p))}</span> · ${title}</h3>
+      <div class="muted">${intro || ""}</div>
+      ${needPin ? `<label>New password (at least 4 characters)</label><input id="sp1" class="pin" type="password" maxlength="40" autocomplete="off">
+      <label>Confirm password</label><input id="sp2" class="pin" type="password" maxlength="40" autocomplete="off">` : ""}
+      ${needRec ? `<label>Cognitive password: your question</label>
+      <input id="sq" list="qs" value="${esc(AUTH[p].q || "")}" placeholder="A question only you can answer" autocomplete="off">
+      <datalist id="qs"><option value="What was your first pet's name?"><option value="What street did you grow up on?"><option value="What is a nickname only we use?"><option value="What was the first place we saved for?"></datalist>
+      <label>Your answer</label><input id="sa" autocomplete="off" placeholder="Not case sensitive">
+      <div class="note">The cognitive password lets you approve a withdrawal if you forget your password. Choose an answer you will always remember. It is shown as you type here so you can check it.</div>` : ""}
+      <div class="err" id="spErr"></div>
+      <button class="btn" id="spOk">Save</button><button class="btn alt sm" id="spNo">Cancel</button>`,
+      () => { if (!done) resolve(false); });
+    const first = $("#sp1") || $("#sq"); if (first) setTimeout(() => first.focus(), 80);
+    $("#spNo").onclick = () => closeSheet();
+    $("#spOk").onclick = async () => {
+      const err = $("#spErr"); err.textContent = "";
+      let pin, q, a;
+      if (needPin) {
+        pin = $("#sp1").value;
+        if (pin.length < 4) return err.textContent = "The password must be at least 4 characters.";
+        if (pin !== $("#sp2").value) return err.textContent = "The two passwords do not match.";
+      }
+      if (needRec) {
+        q = $("#sq").value.trim(); a = $("#sa").value;
+        if (q.length < 6) return err.textContent = "Write a question of at least a few words.";
+        if (norm(a).length < 2) return err.textContent = "Enter an answer you will remember.";
+      }
+      $("#spOk").disabled = true;
+      const hadPin = hasPin(p), hadRec = !!(AUTH[p] && AUTH[p].ans);
+      if (needPin) { await setPin(p, pin); await logSec(hadPin ? "pin_changed" : "pin_set", p, ""); }
+      if (needRec) { await setRecovery(p, q, a); await logSec(hadRec ? "recovery_changed" : "recovery_set", p, ""); }
+      done = true; closeSheet(); resolve(true);
+    };
+  });
+}
+
+/* Approval sheet: every listed person must enter their password (or use the cognitive password). */
+function authSheet(persons, title, info){
+  return new Promise(resolve => {
+    const mode = {}, ok = {}; let done = false;
+    persons.forEach(p => mode[p] = "pin");
+    const blk = p => {
+      const c = colorOf(p), nm = esc(nameOf(p));
+      if (ok[p]) return `<b style="color:${c}">${nm}</b> <span class="dep" style="font-weight:700">✓ Verified</span>`;
+      const left = lockSecs(p);
+      const lock = left ? `<div class="err">Too many wrong tries. Wait ${left} seconds.</div>` : "";
+      if (mode[p] === "pin") return `<label style="color:${c}">${nm}'s password</label>
+        <input id="pin-${p}" class="pin" type="password" maxlength="40" autocomplete="off" placeholder="••••">
+        <div class="err" id="err-${p}"></div>${lock}
+        <button type="button" class="link" data-fg="${p}">Forgot password?</button>`;
+      return `<label style="color:${c}">${nm}'s cognitive password</label>
+        <div class="q">${esc(AUTH[p].q || "")}</div>
+        <input id="ans-${p}" type="password" autocomplete="off" placeholder="Your answer">
+        <label>New password (optional)</label>
+        <input id="np-${p}" class="pin" type="password" maxlength="40" autocomplete="off" placeholder="Set a new password">
+        <div class="err" id="err-${p}"></div>${lock}
+        <button type="button" class="link" data-fg="${p}">Use password instead</button>`;
+    };
+    const paint = p => { $(`#blk-${p}`).innerHTML = blk(p); };
+    openSheet(`<h3>${title}</h3><div class="muted">${info || ""}</div>
+      ${persons.map(p => `<div class="blk" id="blk-${p}">${blk(p)}</div>`).join("")}
+      <button class="btn" id="apOk">Approve</button>
+      <button class="btn alt sm" id="apNo">Cancel</button>`,
+      () => { if (!done) resolve(null); });
+    const focusFirst = () => { const f = persons.find(p => !ok[p]); const el = f && ($(`#pin-${f}`) || $(`#ans-${f}`)); if (el) el.focus(); };
+    setTimeout(focusFirst, 80);
+    $("#sheet").onclick = e => {
+      const g = e.target.closest("[data-fg]"); if (!g) return;
+      const p = g.dataset.fg;
+      if (mode[p] === "pin" && !(AUTH[p].ans && AUTH[p].q)) { $(`#err-${p}`).textContent = "No cognitive password was set for this person."; return; }
+      mode[p] = mode[p] === "pin" ? "rec" : "pin"; paint(p);
+      const el = $(`#pin-${p}`) || $(`#ans-${p}`); if (el) el.focus();
+    };
+    $("#apNo").onclick = () => closeSheet();
+    $("#apOk").onclick = async () => {
+      const btn = $("#apOk"); btn.disabled = true;
+      try {
+        for (const p of persons) {
+          if (ok[p]) continue;
+          const err = $(`#err-${p}`); err.textContent = "";
+          if (lockSecs(p)) { paint(p); continue; }
+          if (mode[p] === "pin") {
+            const v = $(`#pin-${p}`).value;
+            if (v.length < 4) { err.textContent = "Enter your password (at least 4 characters)."; continue; }
+            if (await verifySecret(p, "pin", v)) { ok[p] = "pin"; if (!A(p).cp) await setCp(p, v); }
+            else { err.textContent = lockSecs(p) ? "Too many wrong tries. Locked for 1 minute." : "That password is not correct."; }
+          } else {
+            const v = $(`#ans-${p}`).value, np = $(`#np-${p}`).value;
+            if (np && np.length < 4) { err.textContent = "A new password must be at least 4 characters, or leave it empty."; continue; }
+            if (norm(v).length < 1) { err.textContent = "Type your answer."; continue; }
+            if (await verifySecret(p, "ans", v)) {
+              ok[p] = "recovery";
+              await logSec("recovery_used", p, "Cognitive password used to approve: " + title);
+              if (np) { await setPin(p, np); await logSec("pin_reset_recovery", p, "New password set after using the cognitive password"); }
+            } else err.textContent = lockSecs(p) ? "Too many wrong tries. Locked for 1 minute." : "That answer is not correct.";
+          }
+          if (ok[p]) paint(p);
+        }
+      } catch (e) {
+        toast(e.message === "nosubtle" ? "Open the app from the same address you set the password on" : "Something went wrong. Try again.");
+      }
+      btn.disabled = false;
+      if (persons.every(p => ok[p])) {
+        done = true; closeSheet(); resolve(ok);
+      }
+    };
+  });
+}
+
+/* Gate. opts.setup: true = people without a password set one first (used by withdrawals). */
+async function requireAuth(persons, title, info, opts = {}){
+  const unset = persons.filter(p => !hasPin(p));
+  if (unset.length && !opts.setup) return {skipped:true};
+  const res = {};
+  for (const p of unset) {
+    const intro = unset.length === persons.length && persons.length === 2
+      ? "This is your first withdrawal, so you each set a private password now. After this, every withdrawal needs both passwords."
+      : "Set your private password before continuing.";
+    const okSetup = await setupSheet(p, "full", intro);
+    if (!okSetup) return null;
+    res[p] = "setup";
+  }
+  const rest = persons.filter(p => !unset.includes(p));
+  if (rest.length) {
+    const r = await authSheet(rest, title, info);
+    if (!r) return null;
+    Object.assign(res, r);
+  }
+  await logSec("auth_ok", "", title + " · " + apprText(res));
+  return res;
+}
+
+
+/* Withdrawals: each present person types a few random characters of their own password. Absent people (up to 30%) are approved with their cognitive password. */
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10 < 4 ? n % 10 : 0]);
+const pickPos = len => { const q = new Set(); while (q.size < 2) q.add(1 + Math.floor(Math.random() * len)); return [...q].sort((a, b) => a - b); };
+function presenceSheet(ids, need, fixed){
+  return new Promise(resolve => {
+    const on = new Set(ids); let done = false;
+    const total = ids.length + fixed, lbl = () => on.size === ids.length ? "Everyone is here" : `Continue (${ids.length - on.size} absent)`;
+    openSheet(`<h3>Who is here?</h3><div class="muted">At least ${need} of ${total} people must be present. Tap anyone who is absent. Absent people are approved with their cognitive password.</div>
+      <div class="chips" id="prChips">${ids.map(p => `<button type="button" class="chip on" data-pr="${p}" style="border-color:${colorOf(p)}">${avOf(p)} ${esc(nameOf(p))}</button>`).join("")}</div>
+      <div class="err" id="prErr"></div><button class="btn" id="prOk">${lbl()}</button><button class="btn alt sm" id="prNo">Cancel</button>`, () => { if (!done) resolve(null); });
+    $("#prChips").onclick = e => { const b = e.target.closest("[data-pr]"); if (!b) return; const p = b.dataset.pr; on.has(p) ? on.delete(p) : on.add(p); b.classList.toggle("on", on.has(p)); $("#prOk").textContent = lbl(); };
+    $("#prNo").onclick = () => closeSheet();
+    $("#prOk").onclick = () => {
+      const present = ids.filter(p => on.has(p)), absent = ids.filter(p => !on.has(p)), err = $("#prErr");
+      if (present.length + fixed < need) return err.textContent = `Not enough people. At least ${need} of ${total} must be present.`;
+      const nocog = absent.find(p => !(A(p).ans && A(p).q)); if (nocog) return err.textContent = `${nameOf(nocog)} has no cognitive password, so they must be present.`;
+      done = true; closeSheet(); resolve({present, absent});
+    };
+  });
+}
+function pieceSheet(present, absent, title, info){
+  return new Promise(resolve => {
+    const ok = {}, pos = {}, mode = {}, base = {}; let done = false;
+    present.forEach(p => { const a = A(p); base[p] = mode[p] = a.cp && a.pl >= 4 ? "piece" : "full"; if (mode[p] === "piece") pos[p] = pickPos(a.pl); });
+    const blk = p => {
+      const c = colorOf(p), nm = esc(nameOf(p)), isAbs = absent.includes(p), left = lockSecs(p);
+      if (ok[p]) return `<b style="color:${c}">${nm}</b> <span class="dep" style="font-weight:700">✓ Verified${isAbs ? " (absent)" : ""}</span>`;
+      const lock = left ? `<div class="err">Too many wrong tries. Wait ${left} seconds.</div>` : "";
+      if (isAbs || mode[p] === "rec") return `<label style="color:${c}">${isAbs ? nm + " is absent. Enter their cognitive password" : nm + "'s cognitive password"}</label><div class="q">${esc(A(p).q || "")}</div>
+        <input id="in-${p}" type="password" autocomplete="off" placeholder="Answer">${isAbs ? "" : `<label>New password (optional)</label><input id="np-${p}" class="pin" type="password" maxlength="40" autocomplete="off" placeholder="Set a new password">`}
+        <div class="err" id="err-${p}"></div>${lock}${isAbs ? "" : `<button type="button" class="link" data-fg="${p}">Use password instead</button>`}`;
+      if (mode[p] === "piece") return `<label style="color:${c}">${nm}: type the ${pos[p].map(ord).join(" and ")} characters of your password</label>
+        <input id="in-${p}" class="pin" type="password" autocomplete="off" maxlength="2" placeholder="••"><div class="err" id="err-${p}"></div>${lock}<button type="button" class="link" data-fg="${p}">Forgot password?</button>`;
+      return `<label style="color:${c}">${nm}'s password</label><input id="in-${p}" class="pin" type="password" maxlength="40" autocomplete="off" placeholder="Your password">
+        <div class="err" id="err-${p}"></div>${lock}<button type="button" class="link" data-fg="${p}">Forgot password?</button>`;
+    };
+    const all = [...present, ...absent];
+    openSheet(`<h3>${title}</h3><div class="muted">${info || ""}</div>${all.map(p => `<div class="blk" id="blk-${p}">${blk(p)}</div>`).join("")}
+      <button class="btn" id="apOk">Approve</button><button class="btn alt sm" id="apNo">Cancel</button>`, () => { if (!done) resolve(null); });
+    setTimeout(() => { const f = all.find(p => !ok[p]); const el = f && $(`#in-${f}`); if (el) el.focus(); }, 80);
+    $("#sheet").onclick = e => {
+      const g = e.target.closest("[data-fg]"); if (!g) return; const p = g.dataset.fg;
+      if (mode[p] !== "rec" && !(A(p).ans && A(p).q)) { $(`#err-${p}`).textContent = "No cognitive password was set for this person."; return; }
+      mode[p] = mode[p] === "rec" ? base[p] : "rec"; $(`#blk-${p}`).innerHTML = blk(p); const el = $(`#in-${p}`); if (el) el.focus();
+    };
+    $("#apNo").onclick = () => closeSheet();
+    $("#apOk").onclick = async () => {
+      const btn = $("#apOk"); btn.disabled = true;
+      try {
+        for (const p of all) {
+          if (ok[p]) continue;
+          const err = $(`#err-${p}`); err.textContent = "";
+          if (lockSecs(p)) { $(`#blk-${p}`).innerHTML = blk(p); continue; }
+          const v = $(`#in-${p}`).value, isAbs = absent.includes(p), fail = m => err.textContent = lockSecs(p) ? "Too many wrong tries. Locked for 1 minute." : m;
+          if (isAbs || mode[p] === "rec") {
+            const np = isAbs ? "" : $(`#np-${p}`).value;
+            if (np && np.length < 4) { err.textContent = "A new password must be at least 4 characters, or leave it empty."; continue; }
+            if (norm(v).length < 1) { err.textContent = "Type the answer."; continue; }
+            if (await verifySecret(p, "ans", v)) {
+              ok[p] = isAbs ? "absent" : "recovery";
+              if (!isAbs) { await logSec("recovery_used", p, "Cognitive password used to approve: " + title); if (np) { await setPin(p, np); await logSec("pin_reset_recovery", p, "New password set after using the cognitive password"); } }
+            } else fail("That answer is not correct.");
+          } else if (mode[p] === "piece") {
+            if (v.length !== 2) { err.textContent = "Type exactly 2 characters."; continue; }
+            if (await verifyPiece(p, pos[p], v)) ok[p] = "pin"; else fail("Those characters are not correct.");
+          } else {
+            if (v.length < 4) { err.textContent = "Enter your password."; continue; }
+            if (await verifySecret(p, "pin", v)) { ok[p] = "pin"; if (!A(p).cp) await setCp(p, v); } else fail("That password is not correct.");
+          }
+          if (ok[p]) $(`#blk-${p}`).innerHTML = blk(p);
+        }
+      } catch (e) { toast(e.message === "nosubtle" ? "Open the app from the same address you set the password on" : "Something went wrong. Try again."); }
+      btn.disabled = false;
+      if (all.every(p => ok[p])) { done = true; closeSheet(); resolve(ok); }
+    };
+  });
+}
+async function withdrawAuth(title, info){
+  const ids = people();
+  if (ids.length < 2) return requireAuth(ids, title, info, {setup:true});
+  const mc = ids.find(p => A(p).mustChange);
+  if (mc) {
+    openSheet(`<h3>One more step first</h3><div class="muted">${esc(nameOf(mc))}'s cognitive password was used while they were absent, so it must be changed before the next withdrawal.</div><button class="btn" id="mcGo">Change it now</button><button class="btn alt sm" onclick="closeSheet()">Cancel</button>`);
+    $("#mcGo").onclick = async () => { closeSheet(); const ok = await requireAuth([mc], "Confirm it is you", "", {setup:false}); if (ok) { await setupSheet(mc, "rec", "Choose a new cognitive password."); render(); } };
+    return null;
+  }
+  const unset = ids.filter(p => !hasPin(p)), res = {};
+  for (const p of unset) { if (!(await setupSheet(p, "full", "Set your private password and cognitive password before continuing."))) return null; res[p] = "setup"; }
+  const rest = ids.filter(p => !unset.includes(p));
+  let present = rest, absent = [];
+  if (ids.length >= 3 && rest.length) { const r = await presenceSheet(rest, needOf(ids.length), unset.length); if (!r) return null; present = r.present; absent = r.absent; }
+  if (rest.length) { const r = await pieceSheet(present, absent, title, info); if (!r) return null; Object.assign(res, r); }
+  for (const p of absent) {
+    A(p).mustChange = true; await saveAuth();
+    await logSec("absent_cog", p, `Cognitive password used while absent. ${nameOf(p)} must change it before the next withdrawal.`);
+    await pushNote("security", `${nameOf(p)} must change their cognitive password`, "It was used to approve a withdrawal while they were absent. Change it in Settings before the next withdrawal.");
+  }
+  await logSec("auth_ok", "", title + " · " + apprText(res));
+  return res;
+}
+
+/* ---------- Writing transactions ---------- */
+async function addTx({who, type, amount, cat, note, appr, wid}){
+  const ts = Date.now();
+  let parts;
+  if (who === "both") parts = S.bothMode === "split" ? splitAmt(amount, people()) : people().map(p => [p, amount]);
+  else parts = [[who, amount]];
+  for (const [p, a] of parts) {
+    const rec = {uid:uid(), ts, person:p, type, amount:a, cat, note, ...(wid ? {wid} : {})};
+    if (type === "Withdrawal" && appr && !appr.skipped) rec.appr = appr;
+    await put("tx", rec);
+  }
+  TX = sortTx(await getAll("tx"));
+  return parts.reduce((s, x) => s + x[1], 0);
+}
+
+/* ---------- Withdrawal envelopes, receipts, audit ---------- */
+const ENV_LABEL = {open:"Not fully accounted", over:"Overspent", missing:"Missing receipt", pending:"Receipts pending", ok:"Balanced"};
+const envOf = id => ENV.find(e => e.uid === id);
+const envSpent = e => e.lines.filter(l => !l.void).reduce((x, l) => x + l.amount, 0);
+const envRets = e => e.rets.reduce((x, r) => x + r.amount, 0);
+const envDiff = e => Math.round((e.total - envSpent(e) - envRets(e)) * 100) / 100;
+const envDue = e => e.ts + (S.rcDays || 3) * 864e5;
+const lineRc = (e, l) => l.rc === "pending" && Date.now() > envDue(e) ? "missing" : l.rc;
+function envState(e){
+  const d = envDiff(e), ls = e.lines.filter(l => !l.void);
+  return d > 0.005 ? "open" : d < -0.005 ? "over" : ls.some(l => lineRc(e, l) === "missing") ? "missing" : ls.some(l => l.rc === "pending") ? "pending" : "ok";
+}
+async function saveEnv(e){ e.id = await put("env", e); ENV = await getAll("env"); }
+async function newEnvelope({wid, who, total, plan, note}){
+  await saveEnv({uid:wid, ts:Date.now(), who, total, plan, note, lines:[], rets:[]});
+  await logSec("env_open", who === "both" ? "" : who, `Envelope ${wid.slice(-5)}: ${money(total)} withdrawn from ${plan}`);
+}
+const shrink = f => new Promise((res, rej) => { const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", .7)); }; im.onerror = rej; im.src = u; });
+function pickPhoto(cb){ const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.setAttribute("capture", "environment"); i.onchange = async () => { if (i.files[0]) { try { cb(await shrink(i.files[0])); } catch { toast("Could not read that photo"); } } }; i.click(); }
+async function attachPhoto(e, l, data){
+  const h = await fprint(data); l.rid = await put("rcpt", {eid:e.uid, lid:l.id, data, hash:h, ts:Date.now()}); l.rh = h; l.rc = "have";
+}
+async function viewReceipt(e, l, back){
+  const r = await req(store("rcpt").get(l.rid)); const ok = r && await fprint(r.data) === l.rh;
+  openSheet(`<h3>Receipt · ${esc(l.cat)} ${money(l.amount)}</h3>${r ? `<img src="${r.data}" alt="Receipt" style="width:100%;border-radius:12px">` : `<div class="empty">The photo is missing.</div>`}
+    <div class="muted" style="margin-top:8px">${ok ? "✔ Fingerprint matches the photo saved on " + fmtDate(r.ts) : "<b class='wd'>⚠ This photo does not match its saved fingerprint.</b>"}</div>
+    <button class="btn alt" id="rcBack">Back</button>`);
+  $("#rcBack").onclick = back;
+}
+function envSheet(e, after){
+  e = envOf(e.uid) || e;
+  const diff = envDiff(e), draw = () => envSheet(e, after);
+  const rcTxt = l => ({have:"✅ Receipt attached", none:"➖ No receipt needed", waived:"❗ No receipt: " + esc(l.waive), pending:"🧾 Receipt pending", missing:"⚠️ Missing receipt (past " + (S.rcDays || 3) + " days)"})[lineRc(e, l)];
+  const open = PLANS.filter(p => !p.closed);
+  openSheet(`<h3>Where did the money go?</h3>
+    <div class="muted">${esc(e.plan)} · ${fmtDate(e.ts)} · receipts due by ${fmtDate(envDue(e))}</div>
+    <div class="kv"><span class="muted">Withdrawn</span><b>${money(e.total)}</b></div>
+    <div class="kv"><span class="muted">Spent</span><b>${money(envSpent(e))}</b></div>
+    <div class="kv"><span class="muted">Returned</span><b>${money(envRets(e))}</b></div>
+    <div class="kv"><span class="muted">${diff < -0.005 ? "Overspent by" : "Not yet accounted"}</span><b class="${Math.abs(diff) > 0.005 ? "wd" : "dep"}">${money(Math.abs(diff))}</b></div>
+    <div class="muted" style="margin:4px 0 8px">Status: <b>${ENV_LABEL[envState(e)]}</b></div>
+    ${e.lines.map(l => `<div class="sec" style="opacity:${l.void ? .5 : 1}"><div style="flex:1"><b>${esc(l.cat)} · ${money(l.amount)}</b>${l.void ? " (void: " + esc(l.vreason) + ")" : ""}<div class="muted">${esc(l.payee || "")}${l.note ? " · " + esc(l.note) : ""}</div><div class="muted">${rcTxt(l)}</div>
+      ${l.void ? "" : `<div class="chips" style="margin:6px 0 0">${l.rid ? `<button class="chip" data-vr="${l.id}">View receipt</button>` : ""}${l.rc === "pending" ? `<button class="chip" data-ar="${l.id}">Add receipt</button>` : ""}<button class="chip" data-vo="${l.id}">Void</button></div>`}</div></div>`).join("")}
+    <h3 style="margin-top:14px">Add a spending line</h3>
+    <label>Category</label><select id="elCat">${S.spend.map(x => `<option>${esc(x.n)}</option>`).join("")}</select>
+    <label>Amount</label><input id="elAmt" inputmode="decimal" value="">
+    <label>Paid to or shop (optional)</label><input id="elPay"><label>Note (optional)</label><input id="elNote">
+    <div id="elRc"><label>Receipt photo</label><input id="elFile" type="file" accept="image/*" capture="environment">
+      <label>If there is no photo now</label><select id="elMode"><option value="later">I will attach it later</option><option value="none">No receipt available</option></select>
+      <input id="elWhy" placeholder="Reason (required if no receipt)" style="display:none;margin-top:8px"></div>
+    <button class="btn" id="elAdd">Add spending line</button>
+    ${diff > 0.005 ? `<h3 style="margin-top:14px">Return unspent money</h3><div class="row"><input id="rtAmt" inputmode="decimal" value="${diff}"><select id="rtPlan">${open.map(p => `<option ${p.name === e.plan ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div><button class="btn alt" id="rtGo">Return to this plan</button>` : ""}
+    <button class="btn alt sm" id="elDone">${diff > 0.005 ? "Fill in later" : "Done"}</button>`, after);
+  const need = () => (S.spend.find(x => x.n === $("#elCat").value) || {r:true}).r;
+  const sync = () => { $("#elRc").style.display = need() ? "" : "none"; $("#elWhy").style.display = $("#elMode").value === "none" ? "" : "none"; };
+  $("#elCat").onchange = sync; $("#elMode").onchange = sync; sync();
+  $("#elDone").onclick = closeSheet;
+  const keep = after; // closing via buttons should not run `after` twice
+  $("#elAdd").onclick = async () => {
+    const a = validAmount($("#elAmt").value), cat = $("#elCat").value, why = $("#elWhy").value.trim(), f = $("#elFile").files[0];
+    if (!a) return toast("Enter the amount spent");
+    if (a > diff + 0.001 && !confirm("This is more than what is left from the withdrawal. Add it anyway?")) return;
+    if (need() && !f && $("#elMode").value === "none" && !why) return toast("Give a reason for no receipt");
+    const l = {id:uid(), ts:Date.now(), cat, amount:a, payee:$("#elPay").value.trim(), note:$("#elNote").value.trim(), rc:need() ? ($("#elMode").value === "none" && !f ? "waived" : "pending") : "none", waive:why};
+    if (need() && f) { try { await attachPhoto(e, l, await shrink(f)); } catch { return toast("Could not read that photo"); } }
+    e.lines.push(l); await saveEnv(e);
+    await logSec("env_line", e.who === "both" ? "" : e.who, `Envelope ${e.uid.slice(-5)}: ${money(a)} ${cat}${l.payee ? " at " + l.payee : ""}, receipt ${l.rc}${l.rh ? " (fp " + l.rh.slice(0, 8) + ")" : ""}`);
+    draw();
+  };
+  if ($("#rtGo")) $("#rtGo").onclick = async () => {
+    const a = validAmount($("#rtAmt").value), plan = $("#rtPlan").value;
+    if (!a || a > diff + 0.001) return toast("Enter an amount up to " + money(diff));
+    const parts = e.who === "both" ? splitAmt(a, people()) : [[e.who, a]], ts = Date.now();
+    for (const [p, x] of parts) await put("tx", {uid:uid(), ts, person:p, type:"Deposit", amount:x, cat:plan, note:"Returned from withdrawal " + e.uid.slice(-5), ret:true, wid:e.uid});
+    TX = sortTx(await getAll("tx")); e.rets.push({id:uid(), ts, amount:a, plan}); await saveEnv(e);
+    await logSec("env_return", e.who === "both" ? "" : e.who, `Envelope ${e.uid.slice(-5)}: ${money(a)} returned to ${plan}`);
+    render(); draw();
+  };
+  const q = a => [...$("#sheet").querySelectorAll(`[data-${a}]`)], line = b => e.lines.find(l => l.id === b.dataset[Object.keys(b.dataset)[0]]);
+  q("vr").forEach(b => b.onclick = () => viewReceipt(e, line(b), draw));
+  q("ar").forEach(b => b.onclick = () => pickPhoto(async d => { const l = line(b); await attachPhoto(e, l, d); await saveEnv(e); await logSec("env_receipt", e.who === "both" ? "" : e.who, `Envelope ${e.uid.slice(-5)}: receipt attached to ${l.cat} ${money(l.amount)} (fp ${l.rh.slice(0, 8)})`); render(); draw(); }));
+  q("vo").forEach(b => b.onclick = async () => {
+    const r = (prompt("Why is this line being voided?") || "").trim(); if (!r) return toast("A reason is required");
+    const l = line(b); l.void = true; l.vreason = r; await saveEnv(e);
+    await logSec("env_void", e.who === "both" ? "" : e.who, `Envelope ${e.uid.slice(-5)}: voided ${l.cat} ${money(l.amount)}. Reason: ${r}`); render(); draw();
+  });
+}
+async function checkReceipts(){
+  let ch = false;
+  for (const e of ENV) for (const l of e.lines) if (!l.void && lineRc(e, l) === "missing" && !NOTIFS.fired["rc:" + l.id]) {
+    NOTIFS.fired["rc:" + l.id] = 1; ch = true;
+    await pushNote("receipt", "Missing receipt", `${money(l.amount)} ${l.cat} from ${fmtDate(e.ts)} still needs a receipt.`);
+  }
+  if (ch) await saveNotifs();
+}
+function envHomeCard(){
+  if (!ENV.length) return "";
+  const att = ENV.filter(e => envState(e) !== "ok").sort((a, b) => b.ts - a.ts);
+  const miss = ENV.reduce((n, e) => n + e.lines.filter(l => !l.void && lineRc(e, l) === "missing").length, 0);
+  return `<div class="card"><h2>Receipts and spending</h2>
+    <div class="kv" style="padding-top:0"><span class="muted">Envelopes needing attention</span><b class="${att.length ? "wd" : "dep"}">${att.length}</b></div>
+    <div class="kv"><span class="muted">Missing receipts</span><b class="${miss ? "wd" : "dep"}">${miss}</b></div>
+    ${att.slice(0, 3).map(e => `<div class="item" data-env="${e.uid}"><div class="mid"><div class="t">${money(e.total)} · ${esc(e.plan)}</div><div class="muted">${fmtDate(e.ts)} · ${ENV_LABEL[envState(e)]}</div></div></div>`).join("")}
+    <button class="btn alt sm" id="goAud">Open receipts audit</button></div>`;
+}
+function renderAudit(tabs){
+  const L = ENV.slice().sort((a, b) => b.ts - a.ts), shown = L.filter(e => audF === "all" || envState(e) === audF);
+  const sum = a => a.reduce((x, y) => x + y, 0), live = e => e.lines.filter(l => !l.void);
+  const need = sum(L.flatMap(e => live(e).filter(l => l.rc !== "none").map(l => l.amount))), have = sum(L.flatMap(e => live(e).filter(l => l.rc === "have").map(l => l.amount)));
+  const cats = {}; L.forEach(e => live(e).forEach(l => { cats[l.cat] = (cats[l.cat] || 0) + l.amount; }));
+  const kv = (a, b) => `<div class="kv"><span class="muted">${a}</span><b>${b}</b></div>`;
+  $("#view").innerHTML = tabs + `<div class="card"><h2>Receipts audit</h2>
+    ${kv("Withdrawn through envelopes", money(sum(L.map(e => e.total))))}${kv("Spent", money(sum(L.map(envSpent))))}${kv("Returned", money(sum(L.map(envRets))))}${kv("Not accounted", money(sum(L.map(e => Math.max(0, envDiff(e))))))}
+    ${kv("Receipt coverage", (need ? Math.round(have / need * 100) : 100) + "% of receipt-needed spending")}
+    <div class="muted" id="chain" style="margin-top:8px">Checking log integrity…</div></div>
+    <div class="card"><h2>Spending by category</h2>${Object.keys(cats).length ? Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => kv(esc(k), money(v))).join("") : `<div class="empty">No spending lines yet.</div>`}</div>
+    <div class="chips" style="margin:0 0 8px">${[["all", "All"], ...Object.entries(ENV_LABEL)].map(([k, l]) => `<button class="chip ${audF === k ? "on" : ""}" data-af="${k}">${l}</button>`).join("")}</div>
+    ${shown.map(e => `<div class="card" data-env="${e.uid}" style="cursor:pointer"><div class="kv" style="padding:0"><b>${money(e.total)} · ${esc(e.plan)}</b><span class="muted">${fmtDate(e.ts)}</span></div><div class="muted">${e.lines.filter(l => !l.void).length} line(s) · spent ${money(envSpent(e))} · returned ${money(envRets(e))}</div><div style="margin-top:4px"><b>${ENV_LABEL[envState(e)]}</b></div></div>`).join("") || `<div class="card empty">Nothing matches.</div>`}
+    <button class="btn alt noprint" id="audCsv">Export spending lines (CSV)</button>`;
+  chainStatus().then(showChain);
+}
+async function audCsv(){
+  const ch = await chainStatus(), rows = [["Receipts and spending audit"], ["Generated", new Date().toLocaleString("en-PH")], ["Log chain", ch.ok ? "intact (" + ch.n + " protected entries)" : "BROKEN at entry #" + ch.bad], [],
+    ["Envelope", "Withdrawn on", "People", "Plan", "Withdrawal total", "Approved by", "Line date", "Category", "Payee", "Note", "Amount", "Receipt", "Receipt fingerprint", "Reason", "Void", "Envelope status", "Spent", "Returned", "Not accounted"]];
+  ENV.slice().sort((a, b) => a.ts - b.ts).forEach(e => {
+    const ap = TX.find(t => t.wid === e.uid && t.appr), head = [e.uid.slice(-5), isoLocal(e.ts), e.who === "both" ? "Both" : nameOf(e.who), e.plan, e.total.toFixed(2), ap ? apprText(ap.appr) : ""], tail = [ENV_LABEL[envState(e)], envSpent(e).toFixed(2), envRets(e).toFixed(2), envDiff(e).toFixed(2)];
+    if (!e.lines.length) rows.push([...head, "", "", "", "", "", "", "", "", "", ...tail]);
+    e.lines.forEach(l => rows.push([...head, isoLocal(l.ts), l.cat, l.payee || "", l.note || "", l.amount.toFixed(2), lineRc(e, l), l.rh || "", l.void ? l.vreason : l.waive || "", l.void ? "VOID" : "", ...tail]));
+  });
+  rows.push([], ["Returns", "Envelope", "Date", "Amount", "Plan"]);
+  ENV.forEach(e => e.rets.forEach(r => rows.push(["", e.uid.slice(-5), isoLocal(r.ts), r.amount.toFixed(2), r.plan])));
+  downloadCsv(`spending-audit-${stamp()}.csv`, rows); toast("Audit exported");
+}
+
+/* ---------- Alerts, pace coach, pinned summary ---------- */
+const saveNotifs = () => put("kv", {k:"notifs", v:NOTIFS});
+function updateBell(){ const n = NOTIFS.list.filter(x => !x.read).length, b = $("#bellN"); if (b) { b.textContent = n > 9 ? "9+" : n; b.style.display = n ? "grid" : "none"; } }
+async function pushNote(kind, title, body){
+  NOTIFS.list.unshift({id:uid(), ts:Date.now(), kind, title, body, read:false}); NOTIFS.list.length = Math.min(NOTIFS.list.length, 100);
+  await saveNotifs(); updateBell(); toast(title);
+  if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker) {
+    try { (await navigator.serviceWorker.ready).showNotification(title, {body, icon:"icon-192.png", badge:"icon-192.png", tag:"n-" + kind + "-" + Date.now()}); } catch {}
+  }
+}
+function paceInfo(p){
+  const tgt = Number(p.target) || 0; if (!tgt) return null;
+  const cur = net(TX.filter(t => t.cat === p.name)), left = tgt - cur;
+  if (left <= 0) return {done:true, cur, tgt, left:0};
+  if (!p.date) return {cur, tgt, left};
+  const days = Math.ceil((new Date(p.date + "T23:59:59") - Date.now()) / 864e5);
+  if (days < 0) return {cur, tgt, left, missed:true};
+  const rate = sumBy(TX.filter(t => t.cat === p.name && t.ts > Date.now() - 56 * 864e5), "Deposit") / 8;
+  const need = left / Math.max(days / 7, 1 / 7);
+  return {cur, tgt, left, days, need, rate, behind:need > rate + 0.01};
+}
+function paceText(p){
+  const i = paceInfo(p); if (!i || i.done) return "";
+  if (i.missed) return `Missed by ${money(i.left)}`;
+  if (i.need == null) return "";
+  return `Save ${money(i.need)}/week to finish on time · ${i.behind ? "behind, you average " + money(i.rate) + "/week" : "on track (" + money(i.rate) + "/week lately)"}`;
+}
+function celebrate(it){
+  const dep = TX.filter(t => t.type === "Deposit" && (it.key === "main" || t.cat === it.name));
+  const who = ppl().map(p => `<span style="color:${colorOf(p)}">${esc(nameOf(p))} ${money(sumBy(dep.filter(t => t.person === p), "Deposit"))}</span>`).join(" · ");
+  const conf = Array.from({length:36}, () => `<i style="left:${Math.random() * 100}%;background:hsl(${Math.random() * 360},80%,55%);animation-delay:${Math.random() * .8}s"></i>`).join("");
+  openSheet(`<div class="conf">${conf}</div><div style="text-align:center;padding:10px 0"><div style="font-size:64px">🎉</div><h3 style="font-size:22px">${esc(it.name)} reached!</h3>
+    <div class="muted">${money(it.cur)} saved of ${money(it.tgt)}</div><div style="margin-top:8px;font-weight:700">${who}</div></div>
+    <button class="btn" onclick="closeSheet()">Yay!</button>`);
+  navigator.vibrate && navigator.vibrate([60, 40, 60]);
+}
+let checking = false;
+async function checkGoals(){
+  if (checking) return; checking = true;
+  try {
+    const F = NOTIFS.fired, quiet = !NOTIFS.base; let changed = false, celeb = null;
+    const mark = (k, on) => { if (on && !F[k]) { F[k] = 1; changed = true; return true; } if (!on && F[k]) { delete F[k]; changed = true; } return false; };
+    const items = PLANS.filter(p => Number(p.target) > 0 && !p.closed).map(p => ({key:p.uid, name:p.name, cur:net(TX.filter(t => t.cat === p.name)), tgt:Number(p.target), p}));
+    const g = Number(S.goal) || 0; if (g) items.push({key:"main", name:"Main savings goal", cur:net(TX), tgt:g});
+    for (const it of items) {
+      const pct = it.cur / it.tgt * 100; let top = 0;
+      for (const th of [25, 50, 75, 90, 100]) if (mark(`${it.key}:${th}`, pct >= th)) top = th;
+      if (top && !quiet) {
+        if (top === 100) { await pushNote("goal", `🎉 ${it.name} reached!`, `${money(it.cur)} of ${money(it.tgt)} saved.`); celeb = it; }
+        else await pushNote("milestone", `${it.name}: ${top}% there`, `${money(it.cur)} of ${money(it.tgt)}. ${money(it.tgt - it.cur)} to go.`);
+      }
+      if (it.p && it.p.date && pct < 100) {
+        const i = paceInfo(it.p);
+        if (i.missed && mark(`miss:${it.key}:${it.p.date}`, true) && !quiet) await pushNote("missed", `${it.name} missed its date`, `Short by ${money(i.left)}. Change the goal or date in Plans.`);
+        if (!i.missed && i.days <= 14 && i.behind && mark(`risk:${it.key}:${it.p.date}`, true) && !quiet) await pushNote("risk", `${it.name} is at risk`, `${i.days} day${i.days === 1 ? "" : "s"} left. You need ${money(i.need)}/week.`);
+      }
+    }
+    if (!NOTIFS.base) { NOTIFS.base = true; changed = true; }
+    if (changed) await saveNotifs();
+    if (celeb && !$("#sheetBg").classList.contains("show")) celebrate(celeb);
+  } finally { checking = false; }
+}
+function bellSheet(){
+  const L = NOTIFS.list;
+  openSheet(`<h3>Alerts</h3>${L.length ? L.slice(0, 40).map(n => `<div class="sec"><div class="when">${fmtDate(n.ts)}<br>${fmtTime(n.ts)}</div><div><b>${esc(n.title)}</b>${n.read ? "" : ' <span class="pill">new</span>'}<div class="muted">${esc(n.body)}</div></div></div>`).join("") : `<div class="empty">No alerts yet. Milestones, reached goals and missed dates will show here.</div>`}
+    <button class="btn alt sm" onclick="closeSheet()">Close</button>`, async () => { L.forEach(n => n.read = true); await saveNotifs(); updateBell(); if (view === "home") renderHome(); });
+}
+let pinT;
+function pinSummary(){
+  if (!S.pin || !("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
+  clearTimeout(pinT); pinT = setTimeout(async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const top = PLANS.filter(p => Number(p.target) > 0 && !p.closed).map(p => ({n:p.name, c:net(TX.filter(t => t.cat === p.name)), g:Number(p.target)})).sort((a, b) => b.c / b.g - a.c / a.g).slice(0, 3);
+      const W = TX.filter(t => t.type === "Withdrawal" && ymKey(t.ts) === ymKey(Date.now())).reduce((s, t) => s + t.amount, 0);
+      reg.showNotification(`${money(net(TX))} saved`, {body:(top.map(x => `${x.n} ${Math.round(Math.min(Math.max(x.c / x.g, 0), 1) * 100)}%`).join(" · ") || "No plan goals yet") + `\nWithdrawn this month: ${money(W)}`, tag:"summary", renotify:false, silent:true, requireInteraction:true, icon:"icon-192.png", badge:"icon-192.png"});
+    } catch {}
+  }, 600);
+}
+
+/* ---------- Views ---------- */
+function setView(v){
+  view = v;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  render();
+  const vw = $("#view"); vw.classList.remove("enter"); void vw.offsetWidth; vw.classList.add("enter"); setTimeout(() => vw.classList.remove("enter"), 900);
+  window.scrollTo(0, 0);
+  const gb = document.querySelector(".gear[data-open]"); if (gb) gb.classList.toggle("open", v === "more");
+}
+function render(){
+  $("#appTitle").textContent = S.title;
+  $("#subtitle").textContent = people().map(nameOf).join(" & ");
+  ({home:renderHome, log:renderLog, add:renderAdd, plans:renderPlans, report:renderReport, more:renderMore})[view]();
+  updateBell(); checkGoals().then(checkReceipts); pinSummary(); maybeBackup();
+}
+
+function txItem(t, clickable = true){
+  const sign = signed(t) >= 0 ? "+" : "−";
+  return `<div class="item" ${clickable ? `data-tx="${t.id}"` : ""}>
+    <div class="dot" style="background:${colorOf(t.person)}">${avOf(t.person) || esc(nameOf(t.person)[0] || "?").toUpperCase()}</div>
+    <div class="mid"><div class="t">${t.type === "Transfer" ? "⇄ " : t.ret ? "↩ " : ""}${esc(t.note) || esc(t.cat)}${t.wid && envOf(t.wid) ? (envState(envOf(t.wid)) === "ok" ? " 🧾" : " ⚠️") : ""}${t.appr ? " 🔒" : ""}</div>
+    <div class="muted">${esc(nameOf(t.person))} · ${esc(t.cat)} · ${fmtDate(t.ts)}</div></div>
+    <div class="amt ${signed(t) >= 0 ? "dep" : "wd"}">${sign}${money(t.amount)}</div></div>`;
+}
+
+let lastTotal = null;
+function countUp(el, to){
+  const from = lastTotal === null ? 0 : lastTotal; lastTotal = to;
+  if (!el || S.anim === "off" || from === to) return;
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / 750); el.textContent = money(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else el.textContent = money(to); };
+  requestAnimationFrame(step);
+}
+function burst(emoji, n = 8){
+  if (S.anim === "off" || S.anim === "calm") return;
+  for (let i = 0; i < n; i++) { const e = document.createElement("span"); e.className = "fx"; e.textContent = emoji; e.style.left = (12 + Math.random() * 72) + "vw"; e.style.top = (52 + Math.random() * 22) + "vh"; e.style.animationDelay = i * 60 + "ms"; document.body.appendChild(e); setTimeout(() => e.remove(), 1500 + i * 60); }
+  navigator.vibrate && navigator.vibrate(30);
+}
+function renderHome(){ renderHome0(); countUp($("#view .hero .big"), net(TX)); }
+function renderHome0(){
+  const total = net(TX);
+  const a = net(TX.filter(t => t.person === "p1"));
+  const b = net(TX.filter(t => t.person === "p2"));
+  const goal = Number(S.goal) || 0;
+  const pct = goal ? Math.min(Math.max(total / goal, 0), 1) : 0;
+  const share = (a + b) > 0 ? Math.max(0, a) / (Math.max(0, a) + Math.max(0, b)) : 0.5;
+  const yr = new Date().getFullYear();
+  const months = MONTHS.map((m, i) => {
+    const l = TX.filter(t => { const d = new Date(t.ts); return d.getFullYear() === yr && d.getMonth() === i; });
+    return {m, dep: sumBy(l, "Deposit"), wd: sumBy(l, "Withdrawal"), net: net(l)};
+  });
+  const maxM = Math.max(1, ...months.map(x => Math.abs(x.net)));
+  const curM = new Date().getMonth();
+  const W = TX.filter(t => t.type === "Withdrawal");
+  const wAll = W.reduce((s,t) => s + t.amount, 0);
+  const wMonth = W.filter(t => ymKey(t.ts) === ymKey(Date.now())).reduce((s,t) => s + t.amount, 0);
+  const planRows = PLANS.filter(p => !p.closed).map(p => { const c = net(TX.filter(t => t.cat === p.name)), g = Number(p.target) || 0;
+    return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span class="muted">${money(c)}${g ? " / " + money(g) : ""}</span></div>${g ? `<div class="bar" style="margin-top:6px"><i style="width:${Math.min(Math.max(c / g, 0), 1) * 100}%"></i></div>` : ""}</div>`; }).join("");
+  const cs = ppl().map(p => [p, Math.max(0, net(TX.filter(t => t.person === p)))]), ct = cs.reduce((x, y) => x + y[1], 0);
+  const unread = NOTIFS.list.filter(x => !x.read).length;
+  const wg = PLANS.filter(p => Number(p.target) > 0 && !p.closed).map(p => ({p, i:paceInfo(p)})).filter(x => !x.i.done);
+  const behind = wg.filter(x => x.i.missed || x.i.behind).length;
+  const nxt = wg.slice().sort((a, b) => (a.p.date || "9999").localeCompare(b.p.date || "9999") || (b.i.cur / b.i.tgt) - (a.i.cur / a.i.tgt))[0];
+  const since = TX.filter(t => t.ts > (S.lastExport || 0)).length;
+  $("#view").innerHTML = `
+    <div class="card hero"><h2>Total savings <span class="mascot">${esc(S.mascot || "🐷")}</span></h2><div class="big">${money(total)}</div>
+      <div style="opacity:.85;font-size:13px;margin-top:2px">${TX.length} transaction${TX.length === 1 ? "" : "s"} logged</div></div>
+    ${people().filter(p => A(p).mustChange).map(p => `<div class="card"><h2>⚠️ Action needed</h2><div class="muted">${esc(nameOf(p))}'s cognitive password was used while they were absent. It must be changed before the next withdrawal.</div><button class="btn sm" data-fixcog="${p}">Change it now</button></div>`).join("")}
+    ${S.copyDue ? `<div class="card"><h2>💾 Backup ready</h2><div class="muted">Save a copy outside the app (Drive, Messenger or email). If the browser's data is ever cleared, this copy is how you get everything back.</div><button class="btn sm" id="bakCopy">Save a copy</button><button class="btn alt sm" id="bakLater">Later</button></div>` : ""}
+    <div class="card"><h2>At a glance</h2>
+      <div class="kv" style="padding-top:0"><span class="muted">Next goal</span><b>${nxt ? esc(nxt.p.name) + " · " + money(nxt.i.left) + " to go" : "No open plan goals"}</b></div>
+      ${nxt && paceText(nxt.p) ? `<div class="muted" style="padding:6px 0">${esc(paceText(nxt.p))}</div>` : ""}
+      <div class="kv"><span class="muted">Pace</span><b class="${behind ? "wd" : "dep"}">${behind ? behind + " plan" + (behind === 1 ? "" : "s") + " behind" : "All plans on track"}</b></div>
+      <div class="kv"><span class="muted">Alerts</span><b>${unread ? unread + " new 🔔" : "None new"}</b></div>
+      <div class="kv"><span class="muted">Not yet shared with partner</span><b>${S.lastExport ? since + " entr" + (since === 1 ? "y" : "ies") : "Never exported"}</b></div>
+      <div class="kv"><span class="muted">Last import</span><b>${S.lastImport ? S.lastImport.n + " entries · " + fmtDate(S.lastImport.ts) : "None yet"}</b></div></div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" data-quick="Deposit">+ Deposit</button>
+      <button class="btn danger" data-quick="Withdrawal">− Withdraw 🔒</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px">${ppl().map(p => `<div class="mini"><div class="nm" style="color:${colorOf(p)}">${avOf(p)} ${esc(nameOf(p))}</div><div class="v">${money(net(TX.filter(t => t.person === p)))}</div></div>`).join("")}</div>
+    <div class="card"><h2>Main savings goal</h2>
+      ${goal ? `<div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${Math.round(pct*100)}%</b><span class="muted">${money(total)} of ${money(goal)}</span></div>
+      <div class="bar"><i style="width:${pct*100}%"></i></div>
+      <div class="muted" style="margin-top:8px">${total >= goal ? "Goal reached! 🎉" : money(goal - total) + " to go"}</div>`
+      : `<div class="muted">No goal set. You can add one in Settings.</div>`}
+    </div>
+    ${envHomeCard()}
+    <div class="card"><h2>Plans</h2>${planRows || `<div class="muted">No plans yet.</div>`}<button class="btn alt sm" data-go="plans">Manage plans and goals</button></div>
+    <div class="card"><h2>Withdrawals monitor</h2>
+      <div class="kv" style="padding-top:0"><span class="muted">This month</span><b class="wd">${money(wMonth)}</b></div>
+      <div class="kv"><span class="muted">All time (${W.length} withdrawal${W.length === 1 ? "" : "s"})</span><b class="wd">${money(wAll)}</b></div>
+      <div class="kv"><span class="muted">Last withdrawal</span><b>${W[0] ? money(W[0].amount) + " · " + fmtDate(W[0].ts) : "None yet"}</b></div>
+      <button class="btn alt sm" data-go="report">Open reports</button>
+    </div>
+    <div class="card"><h2>Individual contribution</h2>
+      <div class="split">${cs.map(([p, v]) => `<div style="width:${ct ? v / ct * 100 : 100 / cs.length}%;background:${colorOf(p)}"></div>`).join("")}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px">${cs.map(([p, v]) => `<span style="color:${colorOf(p)};font-weight:700">${esc(nameOf(p))} ${Math.round(ct ? v / ct * 100 : 100 / cs.length)}%</span>`).join("")}</div>
+    </div>
+    <div class="card"><h2>Recent transactions</h2>
+      <div class="list">${TX.slice(0, 8).map(t => txItem(t)).join("") || `<div class="empty">Nothing yet. Tap <b>Deposit</b> to log your first saving.</div>`}</div>
+      ${TX.length > 8 ? `<button class="btn alt sm" data-go="log">See all</button>` : ""}
+    </div>
+    <div class="card"><h2>Monthly savings · ${yr}</h2>
+      <div class="mbar">${months.map((x,i) => `<div class="${i === curM ? "cur" : ""}" style="height:${Math.max(3, Math.abs(x.net)/maxM*100)}%;${x.net < 0 ? "background:var(--wd)" : ""}"></div>`).join("")}</div>
+      <div class="mlab">${MONTHS.map(m => `<span>${m[0]}</span>`).join("")}</div>
+      <button class="btn alt sm" data-go="report">Full history in Reports</button></div>`;
+}
+
+function renderLog(){
+  const f = logFilter;
+  const q = f.q.trim().toLowerCase();
+  const list = TX.filter(t =>
+    (f.who === "all" || t.person === f.who) &&
+    (f.type === "all" || t.type === f.type) &&
+    (!f.ym || ymKey(t.ts) === f.ym) &&
+    (!q || (t.note + " " + t.cat).toLowerCase().includes(q)));
+  const ymLabel = f.ym ? MONTHS_LONG[+f.ym.slice(5) - 1] + " " + f.ym.slice(0, 4) : "";
+  let html = `<input id="q" type="search" placeholder="Search notes or plans" value="${esc(f.q)}" style="margin-bottom:10px">
+    <div class="chips" style="margin:0 0 4px">
+      ${f.ym ? `<button class="chip on" data-clearym="1">${ymLabel} ✕</button>` : ""}
+      ${[["all","All"], ...ppl().map(p => [p, nameOf(p)])].map(([k,l]) => `<button class="chip ${f.who===k?"on":""}" data-who="${k}">${esc(l)}</button>`).join("")}
+      ${[["all","Any type"],["Deposit","Deposits"],["Withdrawal","Withdrawals"]].map(([k,l]) => `<button class="chip ${f.type===k?"on":""}" data-type="${k}">${l}</button>`).join("")}
+    </div>
+    <div class="muted" style="margin:10px 4px">${list.length} entr${list.length === 1 ? "y" : "ies"} · net ${money(net(list))}. Tap an entry for details, a reversal or to delete it.</div>`;
+  if (!list.length) html += `<div class="card empty">No matching entries.</div>`;
+  let last = "", open = false;
+  for (const t of list) {
+    const k = dayKey(t.ts);
+    if (k !== last) {
+      if (open) html += `</div>`;
+      html += `<div class="date-h">${fmtDate(t.ts)}</div><div class="card list" style="padding:4px 16px">`;
+      last = k; open = true;
+    }
+    html += txItem(t);
+  }
+  if (open) html += `</div>`;
+  $("#view").innerHTML = html;
+}
+
+function addState(){ return renderAdd.st || (renderAdd.st = {who:"both", type:"Deposit", cat:"General"}); }
+function renderAdd(){
+  const st = addState();
+  if (people().length < 2) st.who = people()[0]; else if (st.who !== "both" && !people().includes(st.who)) st.who = "both";
+  if (!PLANS.some(p => p.name === st.cat && !p.closed)) st.cat = (PLANS.find(p => !p.closed) || PLANS[0] || {name:"General"}).name;
+  $("#view").innerHTML = `<div class="card">
+    <div style="display:${people().length < 2 ? "none" : "block"}"><label style="margin-top:0">Who</label>
+    <div class="seg" id="segWho">${[["both", allName()], ...people().map(p => [p, nameOf(p)])].map(([k,l]) => `<button data-k="${k}" class="${st.who===k?"on":""}">${esc(l)}</button>`).join("")}</div></div>
+    <div class="muted" id="bothHint" style="margin-top:6px"></div>
+    <label>Type</label>
+    <div class="seg" id="segType"><button data-k="Deposit">Deposit</button><button data-k="Withdrawal" class="wdb">Withdrawal 🔒</button></div>
+    <label>Amount (${esc(S.currency)})</label>
+    <div class="amtwrap">
+      <button type="button" id="ac" aria-label="Clear all">AC</button>
+      <input class="amount" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off">
+      <button type="button" id="bs" aria-label="Delete last digit">⌫</button>
+    </div>
+    <div class="chips">${[100,200,500,1000,2000].map(n => `<button class="chip" data-amt="${n}">${nf.format(n).replace(".00","")}</button>`).join("")}</div>
+    <label>Plan</label>
+    <select id="cat">${planOpts(st.cat)}</select>
+    <div class="muted" id="planHint" style="margin-top:6px"></div>
+    <label>Note (optional)</label>
+    <input id="note" placeholder="e.g. Payday savings" autocomplete="off">
+    <div class="note" id="lockNote">Withdrawals need <b>both</b> of your passwords.</div>
+    <button class="btn" id="save">Save entry</button>
+  </div>`;
+  const sync = () => {
+    $("#segWho").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === st.who));
+    $("#segType").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === st.type));
+    const amount = validAmount($("#amt").value) || 0;
+    let hint = "";
+    if (st.who === "both") {
+      hint = S.bothMode === "split" ? "The amount is split evenly between everyone." : "Each person gets a record for the full amount.";
+      if (st.type === "Withdrawal" && amount) hint += ` Total leaving savings: ${money(S.bothMode === "split" ? amount : amount * people().length)}.`;
+    }
+    $("#bothHint").textContent = hint; $("#bothHint").style.display = hint ? "" : "none";
+    const w = st.type === "Withdrawal";
+    $("#lockNote").style.display = w ? "" : "none";
+    const ids = people(), nd = needOf(ids.length);
+    $("#lockNote").innerHTML = !ids.every(hasPin) ? `This is your first withdrawal, so you will each set a private password next.`
+      : ids.length === 1 ? `Withdrawals need your password.` : ids.length === 2 ? `Withdrawals need <b>both</b> of you, each typing a few random characters of your own password.`
+      : `Withdrawals need at least <b>${nd} of ${ids.length}</b> people, each typing a few random characters of their password.`;
+    $("#save").textContent = w ? "Continue to approve 🔒" : "Save entry";
+    $("#save").classList.toggle("danger", w);
+    $("#planHint").textContent = planHint(st.cat);
+  };
+  const seg = (id, key) => $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; st[key] = b.dataset.k; sync();
+  });
+  seg("#segWho", "who"); seg("#segType", "type");
+  $("#cat").addEventListener("change", async e => {
+    if (e.target.value === "__new") {
+      const n = (prompt("Name of the new plan") || "").trim();
+      if (n && !PLANS.some(p => p.name.toLowerCase() === n.toLowerCase())) { const p = {uid:uid(), name:n, date:"", target:0, notes:"", upd:Date.now()}; p.id = await put("plans", p); PLANS.push(p); st.cat = n; }
+      e.target.innerHTML = planOpts(st.cat);
+    } else st.cat = e.target.value;
+    sync();
+  });
+  $("#amt").addEventListener("input", sync);
+  document.querySelectorAll("[data-amt]").forEach(b => b.addEventListener("click", () => {
+    const cur = validAmount($("#amt").value) || 0;
+    $("#amt").value = (cur + Number(b.dataset.amt)).toFixed(2); sync();
+  }));
+  $("#bs").addEventListener("click", () => { const a = $("#amt"); a.value = a.value.slice(0, -1); a.focus(); sync(); });
+  $("#ac").addEventListener("click", () => {
+    $("#amt").value = ""; $("#note").value = ""; $("#amt").focus(); sync();
+    navigator.vibrate && navigator.vibrate(15);
+  });
+  $("#save").addEventListener("click", async () => {
+    const amount = validAmount($("#amt").value);
+    if (!amount) { toast("Enter an amount above zero"); $("#amt").focus(); return; }
+    const cat = $("#cat").value, note = $("#note").value.trim();
+    if (st.type === "Withdrawal") {
+      const target = st.who === "both" ? net(TX) : net(TX.filter(t => t.person === st.who));
+      const need = st.who === "both" && S.bothMode === "full" ? amount * 2 : amount;
+      if (need > target + 0.001 && !confirm("This withdrawal is more than the current savings. Continue anyway?")) return;
+      const pb = net(TX.filter(t => t.cat === cat));
+      if (need > pb + 0.001 && !confirm(`This is more than the ${cat} plan has saved (${money(pb)}). Continue anyway?`)) return;
+      const total = st.who === "both" && S.bothMode === "full" ? amount * people().length : amount;
+      const info = `Withdraw <b>${money(amount)}</b> from <b>${esc(cat)}</b> ${st.who === "both" ? (S.bothMode === "split" ? "(split between everyone)" : "for each person") : "for " + esc(nameOf(st.who))}. Total leaving savings: <b>${money(total)}</b>.`;
+      const appr = await withdrawAuth("Approve withdrawal", info);
+      if (!appr) { toast("Withdrawal cancelled"); return; }
+      $("#save").disabled = true;
+      const wid = uid(), t = await addTx({who:st.who, type:"Withdrawal", amount, cat, note, appr, wid});
+      await newEnvelope({wid, who:st.who, total:t, plan:cat, note});
+      await logSec("withdrawal", st.who === "both" ? "" : st.who, `${money(t)} withdrawn (${st.who === "both" ? "both" : nameOf(st.who)}). Approved by ${apprText(appr)}`);
+      navigator.vibrate && navigator.vibrate(30);
+      toast("Withdrawal approved and saved");
+      st.type = "Deposit";
+      setTimeout(() => { const e = envOf(wid); e ? envSheet(e, () => planPrompt(cat)) : planPrompt(cat); }, 400);
+      return setView("home");
+    }
+    $("#save").disabled = true;
+    await addTx({who:st.who, type:"Deposit", amount, cat, note});
+    navigator.vibrate && navigator.vibrate(20);
+    burst("🪙"); toast("Saved to " + cat);
+    setView("home");
+  });
+  sync();
+}
+
+function planCard(p){
+  const cur = net(TX.filter(t => t.cat === p.name));
+  const tgt = Number(p.target) || 0;
+  const pct = tgt ? Math.min(Math.max(cur / tgt, 0), 1) : 0;
+  let due = "";
+  if (p.date) {
+    const days = Math.ceil((new Date(p.date + "T23:59:59") - Date.now()) / 864e5);
+    due = days >= 0 ? `${days} day${days === 1 ? "" : "s"} left` : `${-days} day${days === -1 ? "" : "s"} overdue`;
+  }
+  return `<div class="card plan" data-plan="${p.id}">
+    <div class="head"><span class="name">${esc(p.name)}</span><span class="muted">${p.closed ? "Closed · " : ""}${TX.filter(t => t.cat === p.name).length} entries</span></div>
+    <div style="font-size:24px;font-weight:800;margin:6px 0">${money(cur)}${tgt ? ` <span class="muted" style="font-weight:600">/ ${money(tgt)}</span>` : ""}</div>
+    ${tgt ? `<div class="bar"><i style="width:${pct*100}%"></i></div><div class="muted" style="margin-top:6px">${cur >= tgt ? "Plan goal reached 🎉" : money(tgt - cur) + " to go"}</div>${paceText(p) ? `<div class="muted" style="margin-top:4px"><b>${esc(paceText(p))}</b></div>` : ""}` : `<div class="muted">No goal for this plan yet</div>`}
+    <div class="muted" style="margin-top:6px">${p.date ? "Target " + fmtDate(p.date + "T00:00:00") + " · " + due : "No target date"}${p.notes ? "<br>" + esc(p.notes) : ""}</div>
+  </div>`;
+}
+function renderPlans(){
+  $("#view").innerHTML = `<div class="muted" style="margin:0 4px 10px">Every deposit is saved into a plan. Each plan has its own goal you can change any time. Your main savings goal stays on Home. Tap a plan to edit it.</div>
+    ${[...PLANS.filter(p => !p.closed), ...PLANS.filter(p => p.closed)].map(planCard).join("") || `<div class="card empty">No plans yet.</div>`}
+    <button class="btn" id="newPlan">+ Add a plan</button>
+    <button class="btn alt" id="moveBtn">⇄ Move funds between plans</button>`;
+}
+function planSheet(p){
+  const isNew = !p;
+  p = p || {name:"", date:"", target:"", notes:""};
+  openSheet(`<h3>${isNew ? "New plan" : "Edit plan"}</h3>
+    <label>Plan name</label><input id="pn" value="${esc(p.name)}" placeholder="e.g. Japan trip">
+    <label>Goal for this plan</label><input id="pt" inputmode="decimal" value="${p.target || ""}" placeholder="Optional. You can change it any time">
+    <label>Target date</label><input id="pd" type="date" value="${esc(p.date)}">
+    <label>Notes</label><input id="pno" value="${esc(p.notes)}">
+    <button class="btn" id="pSave">Save</button>
+    ${isNew ? "" : `<button class="btn alt sm" id="pMove">⇄ Move funds</button><button class="btn alt sm" id="pClose">${p.closed ? "Reopen this plan" : "Close this plan"}</button><button class="btn alt sm" id="pDel">Remove this plan</button>`}`);
+  $("#pSave").onclick = async () => {
+    const name = $("#pn").value.trim();
+    if (!name) { toast("Give the plan a name"); return; }
+    if (PLANS.some(q => q !== p && q.id !== p.id && q.name.toLowerCase() === name.toLowerCase())) { toast("A plan with that name exists"); return; }
+    if (!isNew && name !== p.name) for (const t of TX) if (t.cat === p.name) { t.cat = name; await put("tx", t); }
+    const rec = {...(isNew ? {} : p), uid:p.uid || uid(), name, target:validAmount($("#pt").value) || 0, date:$("#pd").value, notes:$("#pno").value.trim(), upd:Date.now()};
+    await put("plans", rec);
+    PLANS = await getAll("plans"); TX = sortTx(await getAll("tx")); closeSheet(); render(); toast("Plan saved");
+  };
+  if (!isNew) { $("#pMove").onclick = () => moveSheet(p); $("#pClose").onclick = () => p.closed ? closePlan(p, true) : planBal(p.name) > 0.005 ? moveSheet(p, true, true) : closePlan(p); }
+  if (!isNew) $("#pDel").onclick = async () => {
+    if (TX.some(t => t.cat === p.name)) return toast("This plan has entries, so it can only be renamed");
+    if (!confirm("Remove this plan?")) return;
+    await del("plans", p.id); PLANS = await getAll("plans"); closeSheet(); render();
+  };
+}
+
+const planBal = n => net(TX.filter(t => t.cat === n));
+function planPrompt(name){
+  const p = PLANS.find(x => x.name === name); if (!p) return;
+  const bal = planBal(name), used = bal <= 0.005;
+  openSheet(`<h3>${used ? esc(name) + " is used up" : esc(name) + " now has " + money(bal)}</h3>
+    <div class="muted">What would you like to do with this plan?</div>
+    <button class="btn alt" id="ppKeep">Keep the plan as it is</button>
+    <button class="btn alt" id="ppEdit">Keep it, change the amount and target date</button>
+    <button class="btn alt" id="ppNew">Start another plan</button>
+    ${used ? `<button class="btn alt" id="ppClose">Close this plan</button>` : `<button class="btn alt" id="ppMove">Move the leftover to another plan</button>`}`);
+  $("#ppKeep").onclick = closeSheet;
+  $("#ppNew").onclick = () => planSheet();
+  $("#ppEdit").onclick = () => {
+    openSheet(`<h3>Update ${esc(name)}</h3><label>New goal amount</label><input id="ppT" inputmode="decimal" value="${p.target || ""}"><label>New target date</label><input id="ppD" type="date" value="${esc(p.date || "")}"><button class="btn" id="ppSave">Save</button>`);
+    $("#ppSave").onclick = async () => { Object.assign(p, {target:validAmount($("#ppT").value) || 0, date:$("#ppD").value, upd:Date.now()}); await put("plans", p); closeSheet(); render(); toast("Plan updated"); };
+  };
+  if (used) $("#ppClose").onclick = () => closePlan(p); else $("#ppMove").onclick = () => moveSheet(p, true);
+}
+async function closePlan(p, reopen){
+  p.closed = !reopen; p.upd = Date.now(); await put("plans", p);
+  await logSec(reopen ? "plan_reopened" : "plan_closed", "", p.name);
+  closeSheet(); render(); toast(reopen ? "Plan reopened" : "Plan closed");
+}
+async function recordTransfer(f, to, a, who, note, appr){
+  const ts = Date.now(), xid = uid(), why = note || `Moved ${f} → ${to}`;
+  await put("tx", {uid:uid(), ts, person:who, type:"Transfer", dir:"out", xid, amount:a, cat:f, note:why, ...(appr && !appr.skipped ? {appr} : {})});
+  await put("tx", {uid:uid(), ts, person:who, type:"Transfer", dir:"in", xid, amount:a, cat:to, note:why});
+  TX = sortTx(await getAll("tx"));
+  await logSec("transfer", who, `${money(a)} from ${f} to ${to}. ${appr && !appr.skipped ? "Approved by " + apprText(appr) : "No password set yet"}`);
+}
+function moveSheet(from, all, closeAfter){
+  const open = PLANS.filter(p => !p.closed);
+  const src = (from && !from.closed ? from : null) || open.find(p => planBal(p.name) > 0.005) || open[0];
+  if (!src) return toast("No plans yet");
+  const bal = planBal(src.name);
+  const dests = ex => PLANS.filter(p => !p.closed && p.name !== ex).map(p => `<option>${esc(p.name)}</option>`).join("") + `<option value="__new">＋ New plan…</option>`;
+  openSheet(`<h3>Move funds</h3>
+    <label>From plan</label><select id="mvFrom">${open.map(p => `<option ${p.name === src.name ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+    <div class="muted" id="mvBal" style="margin-top:6px"></div>
+    <label>To plan</label><select id="mvTo">${dests(src.name)}</select>
+    <label>Amount</label><input id="mvAmt" inputmode="decimal" value="${all && bal > 0 ? bal : ""}">
+    <label>Who is moving it</label><select id="mvWho">${people().map(p => `<option value="${p}">${esc(nameOf(p))}</option>`).join("")}</select>
+    <label>Reason (optional)</label><input id="mvNote">
+    <label>After moving</label><select id="mvAfter"><option value="keep">Keep the plan</option><option value="close" ${closeAfter ? "selected" : ""}>Close the plan if it is empty</option></select>
+    <button class="btn" id="mvGo">Move funds</button>
+    <div class="muted" style="margin-top:8px">Your total savings stay the same. The move is written to the logbook and the security log.</div>`);
+  const upd = () => { const f = $("#mvFrom").value; $("#mvBal").textContent = f + " has " + money(planBal(f)); };
+  $("#mvFrom").onchange = () => { $("#mvTo").innerHTML = dests($("#mvFrom").value); upd(); };
+  $("#mvTo").onchange = async e => {
+    if (e.target.value !== "__new") return;
+    const n = (prompt("Name of the new plan") || "").trim();
+    if (n && !PLANS.some(p => p.name.toLowerCase() === n.toLowerCase())) { const q = {uid:uid(), name:n, date:"", target:0, notes:"", upd:Date.now()}; q.id = await put("plans", q); PLANS.push(q); }
+    $("#mvTo").innerHTML = dests($("#mvFrom").value);
+    const m = PLANS.find(p => p.name.toLowerCase() === n.toLowerCase()); if (m) $("#mvTo").value = m.name;
+  };
+  upd();
+  $("#mvGo").onclick = async () => {
+    const f = $("#mvFrom").value, to = $("#mvTo").value, a = validAmount($("#mvAmt").value), who = $("#mvWho").value;
+    if (!a) return toast("Enter an amount");
+    if (!to || to === "__new" || to === f) return toast("Pick a different plan to move to");
+    if (a > planBal(f) + 0.001) return toast("That is more than " + f + " has");
+    const appr = await requireAuth([who], "Approve move", `Move <b>${money(a)}</b> from <b>${esc(f)}</b> to <b>${esc(to)}</b>. Your total savings stay the same.`, {setup:false});
+    if (!appr) return toast("Cancelled");
+    await recordTransfer(f, to, a, who, $("#mvNote").value.trim(), appr);
+    const sp = PLANS.find(p => p.name === f);
+    if ($("#mvAfter").value === "close" && planBal(f) <= 0.005) { sp.closed = true; sp.upd = Date.now(); await put("plans", sp); await logSec("plan_closed", "", f); }
+    closeSheet(); render(); toast(`Moved ${money(a)} to ${to}`);
+  };
+}
+async function undoTransfer(t){
+  const pr = t.xid && TX.find(x => x.xid === t.xid && x.id !== t.id);
+  if (!pr) return toast("The linked entry was not found");
+  const out = t.dir === "out" ? t : pr, inn = t.dir === "out" ? pr : t;
+  const appr = await requireAuth([t.person], "Approve undo", `Move <b>${money(out.amount)}</b> back from <b>${esc(inn.cat)}</b> to <b>${esc(out.cat)}</b>.`, {setup:false});
+  if (!appr) return toast("Cancelled");
+  await recordTransfer(inn.cat, out.cat, out.amount, t.person, `Undo of move #${out.id}`, appr);
+  closeSheet(); render(); toast("Move undone");
+}
+
+function txSheet(t){
+  openSheet(`<h3>${t.type === "Transfer" ? "Move " + t.dir : t.type} · ${money(t.amount)}</h3>
+    <div class="kv"><span class="muted">Person</span><b>${esc(nameOf(t.person))}</b></div>
+    <div class="kv"><span class="muted">Plan</span><b>${esc(t.cat)}</b></div>
+    <div class="kv"><span class="muted">Date</span><b>${fmtDate(t.ts)} ${fmtTime(t.ts)}</b></div>
+    <div class="kv"><span class="muted">Note</span><b>${esc(t.note) || "—"}</b></div>
+    ${t.appr ? `<div class="kv"><span class="muted">Approved by</span><b>${esc(apprText(t.appr))}</b></div>` : ""}
+    <div class="kv"><span class="muted">Entry ID</span><b>#${t.id}</b></div>
+    ${t.wid && envOf(t.wid) ? `<button class="btn sm" id="openEnv">🧾 Spending lines and receipts</button>` : ""}
+    <button class="btn alt sm" id="rev">Add a reversal entry</button>
+    <button class="btn danger sm" id="delTx">Delete this entry 🔒</button>
+    <div class="muted" style="margin-top:8px">A reversal keeps the history and corrects the total. Deleting removes the entry for good and needs both passwords. Both actions are written to the security log.</div>`);
+  if ($("#openEnv")) $("#openEnv").onclick = () => envSheet(envOf(t.wid));
+  $("#rev").onclick = async () => {
+    if (t.type === "Transfer") return undoTransfer(t);
+    const type = t.type === "Deposit" ? "Withdrawal" : "Deposit";
+    let appr;
+    if (type === "Withdrawal") {
+      appr = await requireAuth(people(), "Approve reversal", `Reversing this deposit takes <b>${money(t.amount)}</b> out of savings.`, {setup:true});
+      if (!appr) return toast("Cancelled");
+    }
+    const rec = {uid:uid(), ts:Date.now(), person:t.person, type, amount:t.amount, cat:t.cat, note:`Reversal of #${t.id}`};
+    if (appr) rec.appr = appr;
+    await put("tx", rec);
+    TX = sortTx(await getAll("tx"));
+    if (appr) await logSec("withdrawal", t.person, `${money(t.amount)} reversal of #${t.id}. Approved by ${apprText(appr)}`);
+    closeSheet(); render(); toast("Reversal added");
+  };
+  $("#delTx").onclick = async () => {
+    if (t.wid && envOf(t.wid) && envOf(t.wid).lines.length) return toast("This withdrawal has spending records. Add a reversal instead.");
+    const appr = await requireAuth(people(), "Approve delete", `Delete entry <b>#${t.id}</b> (${t.type} ${money(t.amount)}, ${esc(nameOf(t.person))}). This cannot be undone.`, {setup:false});
+    if (!appr) return toast("Cancelled");
+    if (appr.skipped && !confirm(`Delete entry #${t.id} (${t.type} ${money(t.amount)})? This cannot be undone.`)) return;
+    const ids = t.type === "Transfer" && t.xid ? TX.filter(x => x.xid === t.xid).map(x => x.id) : [t.id];
+    for (const i of ids) await del("tx", i);
+    TX = TX.filter(x => !ids.includes(x.id));
+    await logSec("deleted", t.person, `Entry #${t.id}: ${t.type} ${money(t.amount)} (${t.cat}${t.note ? ", " + t.note : ""}) deleted`);
+    closeSheet(); render(); toast("Entry deleted");
+  };
+}
+
+/* ---------- Reports ---------- */
+const SEC_LABEL = {
+  pin_set:"Password created", pin_changed:"Password changed", pin_reset_recovery:"Password reset with cognitive password",
+  recovery_set:"Cognitive password created", recovery_changed:"Cognitive password changed", recovery_used:"Cognitive password used",
+  auth_ok:"Approval granted", auth_fail:"Wrong attempt", locked:"Locked for 1 minute", withdrawal:"Withdrawal logged",
+  deleted:"Entry deleted", absent_cog:"Cognitive password used while absent", person_added:"Person added", person_off:"Person made inactive", person_on:"Person made active again", env_open:"Spending envelope opened", env_line:"Spending line added", env_void:"Spending line voided", env_receipt:"Receipt attached", env_return:"Unspent money returned", transfer:"Funds moved between plans", plan_closed:"Plan closed", plan_reopened:"Plan reopened", imported:"Partner data imported", erased:"All data erased", restored:"Backup restored"
+};
+function secRow(e){
+  return `<div class="sec"><div class="when">${fmtDate(e.ts)}<br>${fmtTime(e.ts)}</div>
+    <div><b>${SEC_LABEL[e.kind] || esc(e.kind)}</b>${e.person ? ` <span class="pill" style="color:${colorOf(e.person)}">${esc(nameOf(e.person))}</span>` : ""}
+    ${e.detail ? `<div class="muted">${esc(e.detail)}</div>` : ""}</div></div>`;
+}
+const COLS = [["date","Date"],["person","Person"],["type","Type"],["plan","Plan"],["note","Note"],["amount","Amount"],["appr","Approved by"],["run","Running total"]];
+const GROUPS = {none:"No grouping", plan:"Plan", person:"Person", type:"Type", month:"Month", year:"Year", day:"Day"};
+const PERIODS = [["all","All time"],["month","This month"],["lastm","Last month"],["30","Last 30 days"],["year","This year"],["lasty","Last year"],["custom","Custom range"]];
+const periodLabel = c => c.period === "custom" ? (c.from || "start") + " to " + (c.to || "today") : PERIODS.find(p => p[0] === c.period)[1];
+function range(c){
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth(), d = (a, b, e) => new Date(a, b, e).getTime();
+  switch (c.period) {
+    case "month": return [d(y, m, 1), d(y, m + 1, 1)];
+    case "lastm": return [d(y, m - 1, 1), d(y, m, 1)];
+    case "30": return [Date.now() - 30 * 864e5, Infinity];
+    case "year": return [d(y, 0, 1), d(y + 1, 0, 1)];
+    case "lasty": return [d(y - 1, 0, 1), d(y, 0, 1)];
+    case "custom": return [c.from ? new Date(c.from + "T00:00:00").getTime() : -Infinity, c.to ? new Date(c.to + "T00:00:00").getTime() + 864e5 : Infinity];
+    default: return [-Infinity, Infinity];
+  }
+}
+function gKey(t, g){
+  const d = new Date(t.ts);
+  return g === "plan" ? t.cat : g === "person" ? nameOf(t.person) : g === "type" ? t.type : g === "year" ? String(d.getFullYear()) : g === "month" ? ymKey(t.ts) : ymKey(t.ts) + "-" + String(d.getDate()).padStart(2, "0");
+}
+const gLabel = (k, g) => g === "month" ? MONTHS[+k.slice(5) - 1] + " " + k.slice(0, 4) : g === "day" ? fmtDate(k + "T00:00:00") : k;
+function repModel(c){
+  const [a, b] = range(c), q = c.q.trim().toLowerCase(), mn = Number(c.min) || 0, mx = Number(c.max) || Infinity;
+  const scope = t => (c.who === "all" || t.person === c.who) && (!c.plans.length || c.plans.includes(t.cat));
+  const data = TX.filter(t => t.ts >= a && t.ts < b && scope(t) && (c.type === "all" || t.type === c.type) && t.amount >= mn && t.amount <= mx && (!q || (t.note + " " + t.cat).toLowerCase().includes(q)));
+  const opening = isFinite(a) ? net(TX.filter(t => t.ts < a && scope(t))) : 0;
+  const asc = data.slice().sort((x, y) => x.ts - y.ts || x.id - y.id);
+  let r = opening; const run = new Map(); asc.forEach(t => { r += signed(t); run.set(t.id, r); });
+  const d = sumBy(data, "Deposit"), w = sumBy(data, "Withdrawal");
+  const retd = data.filter(t => t.ret).reduce((x, t) => x + t.amount, 0);
+  const tin = data.filter(t => t.type === "Transfer" && t.dir === "in").reduce((x, t) => x + t.amount, 0), tout = data.filter(t => t.type === "Transfer" && t.dir === "out").reduce((x, t) => x + t.amount, 0);
+  const timed = ["month", "year", "day"].includes(c.group);
+  let groups = [];
+  if (c.group !== "none") {
+    const mp = new Map();
+    asc.forEach(t => { const k = gKey(t, c.group); if (!mp.has(k)) mp.set(k, {k, label:gLabel(k, c.group), d:0, w:0, x:0, n:0, end:0}); const g = mp.get(k); if (t.type === "Deposit") g.d += t.amount; else if (t.type === "Withdrawal") g.w += t.amount; else g.x += signed(t); g.n++; g.end = run.get(t.id); });
+    groups = [...mp.values()];
+    if (!timed) groups.sort((x, y) => (y.d - y.w) - (x.d - x.w));
+  }
+  const sorter = {old:(x, y) => x.ts - y.ts || x.id - y.id, big:(x, y) => y.amount - x.amount, small:(x, y) => x.amount - y.amount}[c.sort] || ((x, y) => y.ts - x.ts || y.id - x.id);
+  return {c, data, opening, d, w, net:d - w + tin - tout, closing:opening + d - w + tin - tout, tin, tout, retd, groups, timed, run, sorted:data.slice().sort(sorter), cols:c.cols.length ? c.cols : ["date","person","type","plan","note","amount"], range:[a, b]};
+}
+function cell(t, k, m){
+  switch (k) {
+    case "date": return fmtDate(t.ts) + " " + fmtTime(t.ts);
+    case "person": return nameOf(t.person);
+    case "type": return t.ret ? "Deposit (returned)" : t.type;
+    case "plan": return t.cat;
+    case "note": return t.note || "";
+    case "amount": return (signed(t) >= 0 ? "+" : "−") + nf.format(t.amount);
+    case "appr": return apprText(t.appr);
+    case "run": return nf.format(m.run.get(t.id));
+  }
+}
+function repCfg(){
+  const g = s => $(s).value;
+  const on = p => [...document.querySelectorAll(`[data-tg^="${p}:"].on`)].map(b => b.dataset.tg.slice(p.length + 1));
+  const o = on("opt"), cols = on("col");
+  return {title:g("#rTitle").trim() || CFG0.title, period:g("#rPeriod"), from:g("#rFrom"), to:g("#rTo"), who:g("#rWho"), type:g("#rType"), plans:on("plan"),
+    min:g("#rMin"), max:g("#rMax"), q:g("#rQ"), group:g("#rGroup"), sort:g("#rSort"),
+    chart:o.includes("chart"), totals:o.includes("totals"), detail:o.includes("detail"), seclog:o.includes("seclog"), cols:COLS.map(x => x[0]).filter(k => cols.includes(k))};
+}
+function repHtml(m){
+  const c = m.c, showList = c.detail || !m.groups.length;
+  const sub = [periodLabel(c), c.who === "all" ? "Both" : nameOf(c.who), c.type === "all" ? "Deposits & withdrawals" : c.type + "s", c.plans.length ? c.plans.join(", ") : "All plans"].join(" · ");
+  const kv = (l, v, k = "") => `<div class="kv"><span class="muted">${l}</span><b class="${k}">${v}</b></div>`;
+  let h = `<div id="repOut"><div class="card hero"><h2>${esc(c.title)}</h2><div class="big">${money(m.net)}</div>
+    <div style="opacity:.9;font-size:13px;margin-top:2px">net · ${m.data.length} entr${m.data.length === 1 ? "y" : "ies"}<br>${esc(sub)}</div></div>
+    <div class="card"><h2>Summary</h2>${kv("Opening balance", money(m.opening))}${kv("Deposits", "+" + money(m.d), "dep")}${m.retd ? kv("↳ returned from withdrawals", money(m.retd)) : ""}${kv("Withdrawals", "−" + money(m.w), "wd")}${m.tin || m.tout ? kv("Moved between plans (in / out)", "+" + money(m.tin) + " / −" + money(m.tout)) : ""}${kv("Net movement", money(m.net))}${kv("Closing balance", money(m.closing))}</div>`;
+  if (c.who === "all") h += `<div class="row wrap" style="margin-bottom:12px">${ppl().map(p => { const l = m.data.filter(t => t.person === p);
+    return `<div class="mini"><div class="nm" style="color:${colorOf(p)}">${avOf(p)} ${esc(nameOf(p))}</div><div class="v">${money(net(l))}</div><div class="muted"><span class="dep">+${nf.format(sumBy(l, "Deposit"))}</span> · <span class="wd">−${nf.format(sumBy(l, "Withdrawal"))}</span></div></div>`; }).join("")}</div>`;
+  if (m.groups.length) {
+    const G = m.groups, V = G.slice(-24), mx = Math.max(1, ...V.map(g => Math.max(g.d, g.w)));
+    if (c.chart) h += `<div class="card"><h2>By ${GROUPS[c.group].toLowerCase()}</h2><div style="overflow-x:auto"><div class="dbar" style="min-width:${V.length * 26}px">${V.map(g => `<div class="dc"><i class="d" style="height:${g.d / mx * 100}%"></i><i class="w" style="height:${g.w / mx * 100}%"></i></div>`).join("")}</div>
+      ${V.length <= 12 ? `<div class="mlab" style="margin-top:4px">${V.map(g => `<span>${esc(g.label.slice(0, 3))}</span>`).join("")}</div>` : ""}</div>
+      <div class="legend"><span><b style="background:var(--dep)"></b>Deposits</span><span><b style="background:var(--wd)"></b>Withdrawals</span></div></div>`;
+    h += `<div class="card"><h2>${GROUPS[c.group]} breakdown</h2><div class="rt" style="overflow-x:auto"><table><tr><th>${GROUPS[c.group]}</th><th>Deposits</th><th>Withdrawn</th><th>Net</th>${m.timed ? "<th>Balance</th>" : ""}</tr>
+      ${G.map(g => `<tr ${c.group === "month" ? `data-ym="${g.k}"` : ""}><td><b>${esc(g.label)}</b></td><td class="dep">${nf.format(g.d)}</td><td class="wd">${nf.format(g.w)}</td><td><b>${nf.format(g.d - g.w + g.x)}</b></td>${m.timed ? `<td>${nf.format(g.end)}</td>` : ""}</tr>`).join("")}
+      ${c.totals ? `<tr><td><b>Total</b></td><td class="dep"><b>${nf.format(m.d)}</b></td><td class="wd"><b>${nf.format(m.w)}</b></td><td><b>${nf.format(m.net)}</b></td>${m.timed ? `<td><b>${nf.format(m.closing)}</b></td>` : ""}</tr>` : ""}</table></div>
+      ${c.group === "month" ? `<div class="muted noprint" style="margin-top:8px">Tap a month to open its entries in the Logbook.</div>` : ""}</div>`;
+  }
+  if (showList) h += `<div class="card"><h2>Entries · ${m.sorted.length}</h2>${m.sorted.length ? `<div class="rt" style="overflow-x:auto"><table><tr>${m.cols.map(k => `<th>${COLS.find(x => x[0] === k)[1]}</th>`).join("")}</tr>
+    ${m.sorted.slice(0, 400).map(t => `<tr data-tx="${t.id}">${m.cols.map(k => `<td class="${k === "amount" ? (signed(t) >= 0 ? "dep" : "wd") : k === "note" ? "nt" : ""}">${esc(cell(t, k, m))}</td>`).join("")}</tr>`).join("")}
+    ${c.totals ? `<tr><td><b>Net total</b></td>${m.cols.slice(1).map(k => `<td>${k === "amount" ? `<b>${nf.format(m.net)}</b>` : ""}</td>`).join("")}</tr>` : ""}</table></div>
+    ${m.sorted.length > 400 ? `<div class="muted" style="margin-top:8px">Showing 400 of ${m.sorted.length}. The CSV export has them all.</div>` : ""}` : `<div class="empty">No entries match these settings.</div>`}</div>`;
+  if (c.seclog) { const l = SEC.filter(e => e.ts >= m.range[0] && e.ts < m.range[1]); h += `<div class="card"><h2>Security log · ${esc(periodLabel(c))}</h2>${l.length ? l.map(secRow).join("") : `<div class="empty">No events in this period.</div>`}</div>`; }
+  return h + `<div class="muted" style="text-align:center;margin:10px 0">Generated ${fmtDate(Date.now())} ${fmtTime(Date.now())} · ${esc(S.title)}</div></div>`;
+}
+function repCsv(m){
+  const c = m.c, gen = new Date().toLocaleString("en-PH");
+  const rows = [[c.title], ["Period", periodLabel(c)], ["Person", c.who === "all" ? "Both" : nameOf(c.who)], ["Type", c.type === "all" ? "All" : c.type], ["Plans", c.plans.length ? c.plans.join(" / ") : "All"], ["Generated", gen], [],
+    ["Opening balance", m.opening.toFixed(2)], ["Deposits", m.d.toFixed(2)], ["Withdrawals", m.w.toFixed(2)], ["Moved in", m.tin.toFixed(2)], ["Moved out", m.tout.toFixed(2)], ["Net movement", m.net.toFixed(2)], ["Closing balance", m.closing.toFixed(2)], []];
+  if (m.groups.length) {
+    rows.push([GROUPS[c.group], "Deposits", "Withdrawn", "Net", "Entries"].concat(m.timed ? ["Balance"] : []));
+    m.groups.forEach(g => rows.push([g.label, g.d.toFixed(2), g.w.toFixed(2), (g.d - g.w + g.x).toFixed(2), g.n].concat(m.timed ? [g.end.toFixed(2)] : [])));
+    if (c.totals) rows.push(["Total", m.d.toFixed(2), m.w.toFixed(2), m.net.toFixed(2), m.data.length].concat(m.timed ? [m.closing.toFixed(2)] : []));
+    rows.push([]);
+  }
+  if (c.detail || !m.groups.length) {
+    rows.push(m.cols.map(k => COLS.find(x => x[0] === k)[1]).concat(["UID", "Timestamp", "PersonKey", "ApprovalData", "Direction", "TransferID"]));
+    m.sorted.forEach(t => rows.push(m.cols.map(k => k === "amount" ? signed(t).toFixed(2) : k === "date" ? isoLocal(t.ts) : k === "run" ? m.run.get(t.id).toFixed(2) : cell(t, k, m)).concat([t.uid, t.ts, t.person, Object.entries(t.appr || {}).filter(([k]) => /^p\d+$/.test(k)).map(([k, v]) => k + ":" + v).join(";"), t.dir || "", t.xid || ""])));
+  }
+  downloadCsv(`report-${stamp()}.csv`, rows); toast("Report exported");
+}
+function renderReport(){
+  const c = REP.cfg;
+  const tabs = `<div class="seg noprint" style="margin-bottom:12px"><button data-reptab="build" class="${REP.tab !== "sec" ? "on" : ""}">Report builder</button><button data-reptab="sec" class="${REP.tab === "sec" ? "on" : ""}">Security log</button><button data-reptab="aud" class="${REP.tab === "aud" ? "on" : ""}">Receipts</button></div>`;
+  if (REP.tab === "aud") return renderAudit(tabs);
+  if (REP.tab === "sec") {
+    const secs = REP.secMore ? SEC : SEC.slice(0, 12);
+    $("#view").innerHTML = tabs + `<div class="card" id="secLogCard"><h2>Password and security log</h2><div class="muted" id="chain">Checking log integrity…</div>
+      ${SEC.length ? secs.map(secRow).join("") : `<div class="empty">Nothing recorded yet.</div>`}
+      ${SEC.length > 12 ? `<button class="btn alt sm" id="secMore">${REP.secMore ? "Show fewer" : "Show all " + SEC.length + " events"}</button>` : ""}</div>`;
+    chainStatus().then(showChain);
+    return;
+  }
+  const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const tg = (key, label, on) => `<button type="button" class="chip ${on ? "on" : ""}" data-tg="${esc(key)}">${esc(label)}</button>`;
+  const m = repModel(c); REP.last = m;
+  $("#view").innerHTML = tabs + `<div class="card noprint"><details class="rb" ${REP.res ? "" : "open"}><summary>Report settings <span class="muted">${esc(periodLabel(c))} · ${GROUPS[c.group]}</span></summary>
+    <label>Report title</label><input id="rTitle" value="${esc(c.title)}">
+    <label>Period</label>${sel("rPeriod", PERIODS, c.period)}
+    <div class="row" id="rCustom" style="display:${c.period === "custom" ? "" : "none"}"><div><label>From</label><input id="rFrom" type="date" value="${esc(c.from)}"></div><div><label>To</label><input id="rTo" type="date" value="${esc(c.to)}"></div></div>
+    <div class="row"><div><label>Person</label>${sel("rWho", [["all", "Everyone"], ...ppl().map(p => [p, nameOf(p)])], c.who)}</div><div><label>Type</label>${sel("rType", [["all", "All"], ["Deposit", "Deposits"], ["Withdrawal", "Withdrawals"], ["Transfer", "Moves between plans"]], c.type)}</div></div>
+    <label>Plans (none selected = all plans)</label><div class="chips" style="margin-top:0">${PLANS.map(p => tg("plan:" + p.name, p.name, c.plans.includes(p.name))).join("")}</div>
+    <div class="row"><div><label>Min amount</label><input id="rMin" inputmode="decimal" value="${esc(c.min)}"></div><div><label>Max amount</label><input id="rMax" inputmode="decimal" value="${esc(c.max)}"></div></div>
+    <label>Note or plan contains</label><input id="rQ" value="${esc(c.q)}">
+    <div class="row"><div><label>Group by</label>${sel("rGroup", Object.entries(GROUPS), c.group)}</div><div><label>Sort entries</label>${sel("rSort", [["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["small", "Smallest first"]], c.sort)}</div></div>
+    <label>Include</label><div class="chips" style="margin-top:0">${tg("opt:chart", "Chart", c.chart)}${tg("opt:totals", "Totals row", c.totals)}${tg("opt:detail", "Entry list", c.detail)}${tg("opt:seclog", "Security log", c.seclog)}</div>
+    <label>Entry list columns</label><div class="chips" style="margin-top:0">${COLS.map(([k, l]) => tg("col:" + k, l, c.cols.includes(k))).join("")}</div>
+    <button class="btn" id="repGo">Generate report</button>
+    <label>Saved templates</label>
+    ${REP.tpl.length ? `<div class="chips" style="margin-top:0">${REP.tpl.map((x, i) => `<span style="display:inline-flex;gap:4px"><button class="chip" data-tpl="${i}">${esc(x.name)}</button><button class="chip" data-tpldel="${i}" aria-label="Delete template">✕</button></span>`).join("")}</div>` : `<div class="muted">None yet. Set up a report, name it below and save it to reuse later.</div>`}
+    <div class="row" style="margin-top:8px"><input id="tplName" placeholder="Template name"><button class="btn sm" id="tplSave" style="margin-top:0">Save template</button></div>
+  </details></div>` + repHtml(m) + `<div class="row noprint"><button class="btn alt" id="repCsv">Export CSV</button><button class="btn alt" id="repPrint">Print / PDF</button></div>`;
+}
+
+/* ---------- Settings ---------- */
+async function fillBakList(){
+  const el = $("#bakList"); if (!el) return;
+  const L = (await getAll("bak")).sort((a, b) => b.ts - a.ts);
+  el.innerHTML = L.length ? L.map(x => `<div class="sec"><div style="flex:1"><b>${fmtDate(x.ts)} ${fmtTime(x.ts)}</b><div class="muted">${esc(x.kind)} · ${x.n} entries · ${Math.max(1, Math.round(x.bytes / 1024))} KB</div>
+    <div class="chips" style="margin:6px 0 0"><button class="chip" data-bkr="${x.id}">Restore</button><button class="chip" data-bkd="${x.id}">Download</button><button class="chip" data-bkx="${x.id}" aria-label="Delete">✕</button></div></div></div>`).join("") : "No backups yet.";
+}
+function renderMore(){ renderMore0(); fillBakList(); }
+function renderMore0(){
+  const secPerson = p => {
+    const a = AUTH[p] || {}, has = !!a.pin;
+    return `<div class="kv" style="align-items:center;flex-wrap:wrap">
+      <div><b style="color:${colorOf(p)}">${esc(nameOf(p))}</b><div class="muted">${has ? "Password set" + (a.ans ? " · cognitive password set" : "") : "No password yet"}</div></div>
+      <div class="chips" style="margin:0;justify-content:flex-end">${has
+        ? `<button class="chip" data-sec="pin:${p}">Change password</button><button class="chip" data-sec="rec:${p}">Change cognitive password</button>`
+        : `<button class="chip on" data-sec="full:${p}">Set up</button>`}</div></div>`;
+  };
+  $("#view").innerHTML = `
+    <div class="card"><h2>Security: passwords</h2>
+      <div class="muted" style="margin-bottom:6px">To withdraw, each present person types 2 random characters of their own password (a new pair every time). With 3 or more people, at least 70% (rounded) must be present. Anyone absent is approved with their cognitive password, and must change it afterwards. Deleting entries, restoring backups and erasing data need everyone's full password. With one person, your password alone approves.</div>
+      ${people().map(secPerson).join("")}
+      <button class="btn alt sm" id="secLog">View password and security log</button></div>
+    <div class="card"><h2>General</h2>
+      <label style="margin-top:0">App title</label><input id="sTitle" value="${esc(S.title)}">
+      <label>People (${people().length} active)</label>
+      ${(S.ids || ["p1", "p2"]).map(p => `<div class="row" style="align-items:center;margin-top:6px"><input data-nm="${p}" value="${esc(nameOf(p))}" style="${S.off && S.off[p] ? "opacity:.5" : ""}"><button type="button" class="chip ${S.off && S.off[p] ? "" : "on"}" data-pact="${p}" style="flex:0 0 auto">${S.off && S.off[p] ? "Inactive" : "Active"}</button></div>`).join("")}
+      <button class="btn alt sm" id="addPerson">+ Add a person</button>
+      <div class="muted">Inactive people keep their history but are left out of withdrawals. Use Save settings after renaming.</div>
+      <label>Main savings goal (leave empty for none)</label><input id="sGoal" inputmode="decimal" value="${S.goal || ""}">
+      <label>Currency symbol</label><input id="sCur" value="${esc(S.currency)}" maxlength="4">
+      <label>When “Both” is chosen</label>
+      <select id="sBoth"><option value="full" ${S.bothMode==="full"?"selected":""}>Full amount for each person (as in your sheet)</option><option value="split" ${S.bothMode==="split"?"selected":""}>Split the amount evenly</option></select>
+      <label>Theme</label>
+      <select id="sTheme">${[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l]) => `<option value="${k}" ${S.theme===k?"selected":""}>${l}</option>`).join("")}</select>
+      <button class="btn" id="sSave">Save settings</button></div>
+    <div class="card"><h2>Make it yours</h2>
+      <label style="margin-top:0">Color theme</label><div class="chips">${PALS.map(p => `<button class="chip ${(S.pal || "teal") === p[0] ? "on" : ""}" data-cu="pal:${p[0]}">${p[2]} ${p[1]}</button>`).join("")}</div>
+      <label>Mascot on the home screen</label><div class="chips">${MASC.map(m => `<button class="chip ${(S.mascot || "🐷") === m ? "on" : ""}" data-cu="mascot:${m}">${m}</button>`).join("")}</div>
+      ${people().map(p => `<label>${esc(nameOf(p))}'s avatar</label><div class="chips">${AVS.map(a => `<button class="chip ${(S.av && S.av[p] || "") === a ? "on" : ""}" data-cu="av${p}:${a}">${a || "Aa"}</button>`).join("")}</div>`).join("")}
+      <label>Person colors</label><div class="row wrap">${people().map(p => `<input data-pcol="${p}" type="color" value="${(S.pc && S.pc[p]) || defHex(p)}">`).join("")}</div>
+      <button class="btn alt sm" data-cu="pcreset:1">Reset person colors</button>
+      <label>Corners</label><div class="chips">${[["soft", "Soft"], ["round", "Round"], ["sharp", "Sharp"]].map(([k, l]) => `<button class="chip ${(S.rad || "soft") === k ? "on" : ""}" data-cu="rad:${k}">${l}</button>`).join("")}</div>
+      <label>Font</label><div class="chips">${[["system", "Default"], ["rounded", "Rounded"], ["classic", "Classic"], ["playful", "Playful"]].map(([k, l]) => `<button class="chip ${(S.font || "system") === k ? "on" : ""}" data-cu="font:${k}">${l}</button>`).join("")}</div>
+      <label>Animations</label><div class="chips">${[["full", "Full"], ["calm", "Calm"], ["off", "Off"]].map(([k, l]) => `<button class="chip ${(S.anim || "full") === k ? "on" : ""}" data-cu="anim:${k}">${l}</button>`).join("")}</div></div>
+    <div class="card"><h2>Automatic backups</h2>
+      <div class="muted">The app saves a backup on this phone about every 10 days (around 3 a month), keeps the latest 6, and keeps a safety backup before every restore or erase. Clearing the browser's site data deletes these too, so save a copy outside the app when it reminds you. Snapshots hold your entries, plans, receipts info and logs. Receipt photos are in the full copy.</div>
+      <div class="kv"><span class="muted">Automatic backups</span><button class="chip ${S.autoBak === false ? "" : "on"}" id="bakTog">${S.autoBak === false ? "Off" : "On"}</button></div>
+      <div class="kv"><span class="muted">Last automatic backup</span><b>${S.bakLast ? fmtDate(S.bakLast) : "None yet"}</b></div>
+      <div class="kv"><span class="muted">Last copy saved outside the app</span><b>${S.copyLast ? fmtDate(S.copyLast) : "Never"}</b></div>
+      <button class="btn sm" id="bakNow">Back up now</button><button class="btn alt sm" id="bakCopy">Save a copy outside the app</button>
+      <div id="bakList" class="muted" style="margin-top:10px">Loading backups…</div></div>
+    <div class="card"><h2>Spending categories</h2>
+      <div class="muted">Choose which spending needs a receipt. Fares and similar spending can be set to no receipt needed.</div>
+      ${S.spend.map((x, i) => `<div class="kv"><span>${esc(x.n)}</span><span><button class="chip ${x.r ? "on" : ""}" data-scr="${i}">${x.r ? "Receipt needed" : "No receipt"}</button> <button class="chip" data-scd="${i}" aria-label="Remove">✕</button></span></div>`).join("")}
+      <div class="row" style="margin-top:8px"><input id="scName" placeholder="New category"><button class="btn sm" id="scAdd" style="margin-top:0">Add</button></div>
+      <label>Days allowed to attach a receipt</label><input id="rcDays" inputmode="numeric" value="${S.rcDays || 3}"></div>
+    <div class="card"><h2>Alerts and notifications</h2>
+      <div class="muted">Goal milestones (25, 50, 75, 90%), reached goals, missed dates and at-risk plans always appear under the 🔔 bell. Phone notifications are sent when you use the app; it cannot check goals while it is fully closed.</div>
+      <div class="kv"><span class="muted">Phone notifications</span><b>${!("Notification" in window) ? "Not supported" : Notification.permission === "granted" ? "On" : Notification.permission === "denied" ? "Blocked in browser" : "Not allowed yet"}</b></div>
+      <button class="btn sm" id="notifAllow">Allow phone notifications</button>
+      <button class="btn alt sm" id="pinTog">Pinned summary notification: ${S.pin ? "On" : "Off"}</button></div>
+    <div class="card"><h2>Share with your partner (CSV)</h2>
+      <div class="muted">Export a sync file and send it to your partner. She taps Import on her phone to get your entries, plans and plan goals. Importing is safe to repeat: entries already on the phone are skipped. Do it in both directions to stay on the same page.</div>
+      <button class="btn sm" id="exSync">Export sync file (CSV)</button>
+      <button class="btn alt sm" id="imCsv">Import from CSV</button></div>
+    <div class="card"><h2>Your data</h2>
+      <div class="muted">Everything is stored on this phone, in this browser. Back it up now and then. passwords are not included in backups, so after a restore on a new phone you set them again.</div>
+      <button class="btn alt sm" id="exJson">Download backup (JSON)</button>
+      <button class="btn alt sm" id="imJson">Restore from backup 🔒</button></div>
+    <div class="card"><h2>Danger zone</h2>
+      <div class="muted">Do not reset unless you really have to. This permanently erases the whole logbook on this device and needs both passwords.</div>
+      <button class="btn danger sm" id="reset">Erase all data 🔒</button></div>`;
+}
+
+/* ---------- Backup / restore ---------- */
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const stamp = () => new Date().toISOString().slice(0, 10);
+async function buildBackup(photos){
+  return {app:"savings-tracker", v:3, ts:Date.now(), settings:S, tx:TX.slice().reverse(), plans:PLANS, sec:(await getAll("sec")).sort((a, b) => a.id - b.id), env:ENV, ...(photos ? {rcpt:await getAll("rcpt")} : {})};
+}
+async function markCopy(){ S.copyDue = false; S.copyLast = Date.now(); await saveSettings(); }
+async function exportJson(){
+  download(`savings-backup-${stamp()}.json`, JSON.stringify(await buildBackup(true), null, 1), "application/json");
+  await markCopy(); toast("Backup downloaded"); if (view === "home" || view === "more") render();
+}
+async function shareBackup(){
+  const f = new File([JSON.stringify(await buildBackup(true))], `savings-backup-${stamp()}.json`, {type:"application/json"});
+  if (navigator.canShare && navigator.canShare({files:[f]})) {
+    try { await navigator.share({files:[f], title:"Savings backup"}); await markCopy(); toast("Backup copy shared"); if (view === "home" || view === "more") render(); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  exportJson();
+}
+async function takeSnapshot(kind){
+  const json = JSON.stringify(await buildBackup(false));
+  await put("bak", {ts:Date.now(), kind, n:TX.length, bytes:json.length, data:json});
+  if (kind === "auto") { S.bakLast = Date.now(); S.copyDue = true; await saveSettings(); }
+  const all = await getAll("bak");
+  for (const [grp, keep] of [[["auto", "manual"], 6], [["before restore", "before erase"], 3]])
+    for (const x of all.filter(x => grp.includes(x.kind)).sort((a, b) => b.ts - a.ts).slice(keep)) await del("bak", x.id);
+}
+let bakBusy = false;
+async function maybeBackup(){
+  if (bakBusy || S.autoBak === false || !TX.length || Date.now() - (S.bakLast || 0) < 10 * 864e5) return;
+  bakBusy = true;
+  try { await takeSnapshot("auto"); await pushNote("backup", "Backup saved", "A backup was saved on this phone. Save a copy outside the app from Home or Settings."); if (view === "home") renderHome(); }
+  finally { bakBusy = false; }
+}
+function exportSync(){
+  const rows = [["Record", "UID", "Timestamp", "Date", "PersonKey", "Person", "Type", "Amount", "Plan", "Note", "ApprovedBy", "ApprovalData", "Direction", "TransferID"]];
+  PLANS.forEach(p => rows.push(["PLAN", p.uid, p.upd || 0, p.date || "", "", "", p.closed ? "Closed" : "", (Number(p.target) || 0).toFixed(2), p.name, p.notes || "", "", "", "", ""]));
+  TX.slice().reverse().forEach(t => rows.push(["ENTRY", t.uid, t.ts, isoLocal(t.ts), t.person, nameOf(t.person), t.type, t.amount.toFixed(2), t.cat, t.note || "", apprText(t.appr),
+    Object.entries(t.appr || {}).filter(([k]) => /^p\d+$/.test(k)).map(([k, v]) => k + ":" + v).join(";"), t.dir || "", t.xid || ""]));
+  downloadCsv(`savings-sync-${stamp()}.csv`, rows); S.lastExport = Date.now(); saveSettings(); toast("Sync file exported");
+}
+async function importCsv(file){
+  let rows; try { rows = parseCsv(await file.text()); } catch { return toast("Could not read that file"); }
+  const norm = r => r.map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const hi = rows.findIndex(r => { const n = norm(r); return n.includes("amount") && (n.includes("person") || n.includes("personkey")); });
+  if (hi < 0) return openSheet(`<h3>No entries found</h3><div class="muted">This file has no entry list. From Reports, turn on <b>Entry list</b> before exporting, or use Settings → Export sync file (CSV).</div><button class="btn" onclick="closeSheet()">OK</button>`);
+  rows = rows.slice(hi);
+  const H = norm(rows[0]);
+  const col = (r, ...ns) => { for (const n of ns) { const i = H.indexOf(n); if (i >= 0) return (r[i] ?? "").trim(); } return ""; };
+  const haveUid = new Set(TX.map(t => t.uid)), keyN = new Map();
+  const fileUids = new Set(rows.slice(1).map(r => col(r, "uid")).filter(Boolean));
+  TX.filter(t => !fileUids.has(t.uid)).forEach(t => keyN.set(mkKey(t), (keyN.get(mkKey(t)) || 0) + 1));
+  const newTx = [], plansIn = [], newPpl = {}; let dup = 0, bad = 0;
+  for (const r of rows.slice(1)) {
+    if (col(r, "record").toUpperCase() === "PLAN") { plansIn.push({uid:col(r, "uid"), name:col(r, "plan"), target:validAmount(col(r, "amount").replace(/[^0-9.]/g, "")) || 0, date:col(r, "date"), notes:col(r, "note"), upd:Number(col(r, "timestamp")) || 0, closed:/^c/i.test(col(r, "type"))}); continue; }
+    let person = col(r, "personkey");
+    if (!/^p\d+$/.test(person)) { const nm = col(r, "person").toLowerCase(); person = (S.ids || []).find(p => nameOf(p).toLowerCase() === nm) || ""; }
+    else if (!(S.ids || []).includes(person)) newPpl[person] = col(r, "person") || ("Person " + person.slice(1));
+    const ty = col(r, "type"), ra = col(r, "amount");
+    if (!person && !ty) continue;
+    const type = /^w/i.test(ty) ? "Withdrawal" : /^d/i.test(ty) ? "Deposit" : /^t/i.test(ty) ? "Transfer" : !ty && /^\s*[-−]/.test(ra) ? "Withdrawal" : !ty && ra ? "Deposit" : "";
+    const amount = validAmount(col(r, "amount").replace(/[^0-9.]/g, ""));
+    let ts = Number(col(r, "timestamp")); if (!(ts > 1e11)) ts = Date.parse(col(r, "date", "datetime"));
+    const cat = col(r, "plan", "category") || "General";
+    if (!person || !type || !amount || !isFinite(ts)) { bad++; continue; }
+    const u = col(r, "uid"), t = {uid:u || uid(), ts, person, type, amount, cat, note:col(r, "note")};
+    if (type === "Transfer") { const dr = col(r, "direction"); t.dir = /^o/i.test(dr) ? "out" : /^i/i.test(dr) ? "in" : /^\s*[-−]/.test(ra) ? "out" : "in"; const x = col(r, "transferid"); if (x) t.xid = x; }
+    const ad = col(r, "approvaldata");
+    if (type !== "Deposit" && ad) { const a = Object.fromEntries(ad.split(";").map(x => x.split(":")).filter(x => /^p\d+$/.test(x[0]))); if (Object.keys(a).length) t.appr = a; }
+    const k = mkKey(t);
+    if (u && haveUid.has(u)) { dup++; continue; }
+    if (keyN.get(k) > 0) { keyN.set(k, keyN.get(k) - 1); dup++; continue; }
+    haveUid.add(t.uid); newTx.push(t);
+  }
+  const blank = q => !Number(q.target) && !q.date && !q.notes && !q.closed;
+  const wins = (p, q) => p.upd > (q.upd || 0) || (blank(q) && !blank(p));
+  const findPlan = p => PLANS.find(q => (p.uid && q.uid === p.uid) || q.name.toLowerCase() === p.name.toLowerCase());
+  const pNew = plansIn.filter(p => p.name && !findPlan(p)).length, pUpd = plansIn.filter(p => { const q = p.name && findPlan(p); return q && wins(p, q); }).length;
+  const nd = newTx.filter(t => t.type === "Deposit").length;
+  if (!newTx.length && !pNew && !pUpd) return openSheet(`<h3>Already up to date</h3><div class="muted">${dup} entr${dup === 1 ? "y is" : "ies are"} already on this phone${bad ? ` and ${bad} row${bad === 1 ? " was" : "s were"} skipped` : ""}. Nothing new to import.</div><button class="btn" onclick="closeSheet()">OK</button>`);
+  openSheet(`<h3>Import from CSV</h3>
+    <div class="kv"><span class="muted">New entries</span><b>${newTx.length} (${nd} deposit${nd === 1 ? "" : "s"}, ${newTx.length - nd} withdrawal${newTx.length - nd === 1 ? "" : "s"})</b></div>
+    <div class="kv"><span class="muted">Already here (skipped)</span><b>${dup}</b></div>
+    <div class="kv"><span class="muted">New plans</span><b>${pNew}</b></div>
+    <div class="kv"><span class="muted">Plan goals updated</span><b>${pUpd}</b></div>
+    ${bad ? `<div class="kv"><span class="muted">Unreadable rows (skipped)</span><b>${bad}</b></div>` : ""}
+    <div class="note">Imported withdrawals keep the approvals recorded on the other phone. People are matched by their slot (${people().map(p => esc(nameOf(p))).join(" / ")}). New people in the file are added.</div>
+    <button class="btn" id="imGo">Import ${newTx.length} entr${newTx.length === 1 ? "y" : "ies"}</button><button class="btn alt sm" onclick="closeSheet()">Cancel</button>`);
+  $("#imGo").onclick = async () => {
+    $("#imGo").disabled = true;
+    for (const [id, nm] of Object.entries(newPpl)) { S.ids = [...S.ids, id]; S.names = {...S.names, [id]:nm}; A(id); }
+    if (Object.keys(newPpl).length) { await saveSettings(); await saveAuth(); }
+    for (const p of plansIn) {
+      if (!p.name) continue; let q = findPlan(p);
+      if (!q) { q = {uid:p.uid || uid(), name:p.name, target:p.target, date:p.date, notes:p.notes, upd:p.upd || Date.now(), closed:p.closed}; q.id = await put("plans", q); PLANS.push(q); }
+      else { if (p.uid && !q.uid) q.uid = p.uid; if (wins(p, q)) { q.target = p.target; q.date = p.date; q.notes = p.notes; q.upd = p.upd; q.closed = p.closed; } await put("plans", q); }
+    }
+    for (const t of newTx) {
+      let q = PLANS.find(p => p.name.toLowerCase() === t.cat.toLowerCase());
+      if (!q) { q = {uid:uid(), name:t.cat, target:0, date:"", notes:"", upd:Date.now()}; q.id = await put("plans", q); PLANS.push(q); }
+      t.cat = q.name; await put("tx", t);
+    }
+    TX = sortTx(await getAll("tx")); PLANS = await getAll("plans");
+    await logSec("imported", "", `${newTx.length} entries, ${pNew} new plans, ${pUpd} goal updates from ${file.name}`);
+    S.lastImport = {ts:Date.now(), n:newTx.length}; await saveSettings();
+    closeSheet(); render(); toast(`Imported ${newTx.length} entr${newTx.length === 1 ? "y" : "ies"}`);
+  };
+}
+async function applyBackup(d){
+  await takeSnapshot("before restore");
+  await clearStore("tx"); await clearStore("plans"); await clearStore("env");
+  if (d.rcpt) { await clearStore("rcpt"); for (const r of d.rcpt) await put("rcpt", r); }
+  for (const e of (d.env || [])) await put("env", e);
+  if (Array.isArray(d.sec)) { await clearStore("sec"); for (const e of d.sec) await put("sec", e); }
+  S = {...DEFAULTS, ...d.settings, names:{...DEFAULTS.names, ...(d.settings?.names || {})}};
+  await saveSettings();
+  for (const t of d.tx) await put("tx", t);
+  for (const p of (d.plans || [])) await put("plans", p);
+  await loadAll();
+  await logSec("restored", "", `${d.tx.length} entries restored`);
+  applyTheme(); render(); toast("Backup restored");
+}
+async function restoreFrom(d){
+  if (d.app !== "savings-tracker" || !Array.isArray(d.tx)) throw 0;
+  if (!confirm(`Restore ${d.tx.length} entries? This replaces everything currently on this device. A safety backup of what is here now is kept first.`)) return;
+  const appr = await requireAuth(people(), "Approve restore", "Restoring replaces every entry on this device.", {setup:false});
+  if (!appr) return toast("Cancelled");
+  await applyBackup(d);
+}
+async function importJson(file){
+  try { await restoreFrom(JSON.parse(await file.text())); } catch { toast("That file is not a valid backup"); }
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target;
+  const nav = t.closest("#nav button"); if (nav) return setView(nav.dataset.v);
+  const op = t.closest("[data-open]");
+  if (op) {
+    if (view === "more") { const y = back.y; setView(back.v); return window.scrollTo(0, y); }
+    back = {v:view, y:window.scrollY}; return setView(op.dataset.open);
+  }
+  const go = t.closest("[data-go]"); if (go) return setView(go.dataset.go);
+  const qk = t.closest("[data-quick]"); if (qk) { addState().type = qk.dataset.quick; return setView("add"); }
+  const tx = t.closest("[data-tx]"); if (tx) return txSheet(TX.find(x => x.id === +tx.dataset.tx));
+  const pl = t.closest("[data-plan]"); if (pl) return planSheet(PLANS.find(x => x.id === +pl.dataset.plan));
+  const cu = t.closest("[data-cu]");
+  if (cu) {
+    const i = cu.dataset.cu.indexOf(":"), k = cu.dataset.cu.slice(0, i), v = cu.dataset.cu.slice(i + 1);
+    if (/^avp\d+$/.test(k)) S.av = {...S.av, [k.slice(2)]:v};
+    else if (k === "pcreset") S.pc = {};
+    else S[k] = v;
+    await saveSettings(); applyTheme(); renderMore(); if (k === "anim" && v === "full") burst("✨", 5); return;
+  }
+  const fx = t.closest("[data-fixcog]");
+  if (fx) { const p = fx.dataset.fixcog; if (await requireAuth([p], "Confirm it is you", "", {setup:false})) { await setupSheet(p, "rec", "Choose a new cognitive password."); render(); } return; }
+  const pa = t.closest("[data-pact]");
+  if (pa) {
+    const p = pa.dataset.pact, goingOff = !(S.off && S.off[p]);
+    if (goingOff && people().length < 2) return toast("At least one person must stay active");
+    if (!(await requireAuth(people(), "Approve change of people", `${goingOff ? "Make " + esc(nameOf(p)) + " inactive" : "Make " + esc(nameOf(p)) + " active again"}.`, {setup:false}))) return toast("Cancelled");
+    S.off = {...S.off, [p]:goingOff}; await saveSettings(); await logSec(goingOff ? "person_off" : "person_on", p, nameOf(p)); renderAdd.st = null; return renderMore();
+  }
+  const bk = t.closest("[data-bkr],[data-bkd],[data-bkx]");
+  if (bk) {
+    const id = +(bk.dataset.bkr || bk.dataset.bkd || bk.dataset.bkx), rec = await req(store("bak").get(id)); if (!rec) return;
+    if (bk.dataset.bkd) return download(`savings-snapshot-${isoLocal(rec.ts).replace(/[ :]/g, "-")}.json`, rec.data, "application/json");
+    if (bk.dataset.bkx) { if (confirm("Delete this backup from the phone?")) { await del("bak", id); renderMore(); } return; }
+    try { return await restoreFrom(JSON.parse(rec.data)); } catch { return toast("This backup could not be restored"); }
+  }
+  const ev = t.closest("[data-env]"); if (ev && envOf(ev.dataset.env)) return envSheet(envOf(ev.dataset.env));
+  const af = t.closest("[data-af]"); if (af) { audF = af.dataset.af; return renderReport(); }
+  const sr = t.closest("[data-scr]"); if (sr) { S.spend = S.spend.map((x, j) => j === +sr.dataset.scr ? {...x, r:!x.r} : x); await saveSettings(); return renderMore(); }
+  const sd = t.closest("[data-scd]"); if (sd) { S.spend = S.spend.filter((x, j) => j !== +sd.dataset.scd); await saveSettings(); return renderMore(); }
+  const tg = t.closest("[data-tg]"); if (tg) return tg.classList.toggle("on");
+  const rtab = t.closest("[data-reptab]"); if (rtab) { REP.tab = rtab.dataset.reptab; return renderReport(); }
+  const tp = t.closest("[data-tpl]"); if (tp) { REP.cfg = {...CFG0, ...REP.tpl[+tp.dataset.tpl].cfg}; REP.res = true; return renderReport(); }
+  const td = t.closest("[data-tpldel]"); if (td) { REP.tpl.splice(+td.dataset.tpldel, 1); await put("kv", {k:"reports", v:REP.tpl}); return renderReport(); }
+  const ym = t.closest("[data-ym]"); if (ym) { logFilter = {who:"all", type:"all", q:"", ym:ym.dataset.ym}; return setView("log"); }
+  if (t.closest("[data-clearym]")) { logFilter.ym = ""; return renderLog(); }
+  const who = t.closest("[data-who]"); if (who && view === "log") { logFilter.who = who.dataset.who; return renderLog(); }
+  const ty = t.closest("[data-type]"); if (ty && view === "log") { logFilter.type = ty.dataset.type; return renderLog(); }
+  const sc = t.closest("[data-sec]");
+  if (sc) {
+    const [m, p] = sc.dataset.sec.split(":");
+    if (m === "full") { if (await setupSheet(p, "full", "Set this up now. Otherwise you will be asked at your first withdrawal.")) { renderMore(); toast("Saved"); } return; }
+    const ap = await requireAuth([p], m === "pin" ? "Change password" : "Change cognitive password", "Confirm it is you first.", {setup:false});
+    if (!ap) return;
+    if (await setupSheet(p, m, "")) { renderMore(); toast("Saved and logged"); }
+    return;
+  }
+  if (t.closest("#bell")) return bellSheet();
+  switch (t.id) {
+    case "notifAllow": {
+      if (!("Notification" in window)) return toast("This browser has no notifications");
+      const r = await Notification.requestPermission(); renderMore(); pinSummary();
+      return toast(r === "granted" ? "Phone notifications on" : "Notifications were not allowed");
+    }
+    case "pinTog": {
+      S.pin = !S.pin; await saveSettings();
+      if (!S.pin) navigator.serviceWorker?.ready.then(r => r.getNotifications({tag:"summary"}).then(a => a.forEach(n => n.close())));
+      else if (!("Notification" in window) || Notification.permission !== "granted") toast("Allow phone notifications first");
+      renderMore(); return pinSummary();
+    }
+    case "newPlan": return planSheet();
+    case "moveBtn": return moveSheet();
+    case "exJson": return exportJson();
+    case "exSync": return exportSync();
+    case "audCsv": return audCsv();
+    case "addPerson": {
+      const ids = S.ids || ["p1", "p2"]; if (ids.length >= 10) return toast("Up to 10 people");
+      if (!(await requireAuth(people(), "Approve new person", "Someone new will share the savings and withdrawals.", {setup:false}))) return toast("Cancelled");
+      const id = "p" + (Math.max(...ids.map(x => +x.slice(1))) + 1);
+      S.ids = [...ids, id]; S.names = {...S.names, [id]:"Person " + id.slice(1)}; A(id); await saveSettings(); await saveAuth(); await logSec("person_added", id, nameOf(id)); renderAdd.st = null; return renderMore();
+    }
+    case "bakTog": S.autoBak = S.autoBak === false; await saveSettings(); return renderMore();
+    case "bakNow": await takeSnapshot("manual"); toast("Backup saved on this phone"); return renderMore();
+    case "bakCopy": return shareBackup();
+    case "bakLater": S.copyDue = false; await saveSettings(); return render();
+    case "goAud": REP.tab = "aud"; return setView("report");
+    case "scAdd": { const n = $("#scName").value.trim(); if (!n || S.spend.some(x => x.n.toLowerCase() === n.toLowerCase())) return toast("Enter a new category name"); S.spend = [...S.spend, {n, r:true}]; await saveSettings(); return renderMore(); }
+    case "imCsv": return $("#fileCsv").click();
+    case "repGo": REP.cfg = repCfg(); REP.res = true; renderReport(); return window.scrollTo(0, 0);
+    case "repCsv": return repCsv(REP.last);
+    case "repPrint": return window.print();
+    case "tplSave": {
+      const n = $("#tplName").value.trim(); if (!n) return toast("Name the template first");
+      const cfg = repCfg(), i = REP.tpl.findIndex(x => x.name.toLowerCase() === n.toLowerCase());
+      if (i >= 0) REP.tpl[i] = {name:n, cfg}; else REP.tpl.push({name:n, cfg});
+      REP.cfg = cfg; await put("kv", {k:"reports", v:REP.tpl}); renderReport(); return toast("Template saved");
+    }
+    case "imJson": return $("#fileIn").click();
+    case "secMore": REP.secMore = !REP.secMore; return renderReport();
+    case "secLog": REP.tab = "sec"; return setView("report");
+    case "sSave": {
+      S.title = $("#sTitle").value.trim() || DEFAULTS.title;
+      document.querySelectorAll("[data-nm]").forEach(i => { S.names = {...S.names, [i.dataset.nm]:i.value.trim() || ("Person " + i.dataset.nm.slice(1))}; });
+      S.goal = validAmount($("#sGoal").value) || 0;
+      S.currency = $("#sCur").value.trim() || "₱";
+      S.bothMode = $("#sBoth").value; S.theme = $("#sTheme").value;
+      await saveSettings(); applyTheme(); render(); return toast("Settings saved");
+    }
+    case "reset": {
+      if (!confirm("Erase ALL savings data on this device? A safety backup is kept under Automatic backups in Settings; delete it there if you want everything gone.")) return;
+      const appr = await requireAuth(people(), "Approve erase", "Everything on this device will be permanently erased.", {setup:false});
+      if (!appr) return toast("Cancelled");
+      await takeSnapshot("before erase");
+      await clearStore("tx"); await clearStore("plans"); await clearStore("sec"); await clearStore("kv"); await clearStore("env"); await clearStore("rcpt"); ENV = [];
+      S = {...DEFAULTS}; AUTH = {}; renderAdd.st = null; NOTIFS = {list:[], fired:{}, base:false}; REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build"};
+      logFilter = {who:"all", type:"all", q:"", ym:""};
+      await loadAll(); await logSec("erased", "", "All data was erased"); applyTheme(); setView("home"); toast("All data erased");
+    }
+  }
+});
+document.addEventListener("input", e => { if (e.target.id === "q") { logFilter.q = e.target.value; const p = e.target.selectionStart; renderLog(); const n = $("#q"); n.focus(); n.setSelectionRange(p, p); } });
+document.addEventListener("change", async e => { if (e.target.dataset.pcol) { S.pc = {...S.pc, [e.target.dataset.pcol]:e.target.value}; await saveSettings(); applyTheme(); return; }
+  if (e.target.id === "rcDays") { S.rcDays = Math.max(1, parseInt(e.target.value) || 3); await saveSettings(); }
+  if (e.target.id === "rPeriod") $("#rCustom").style.display = e.target.value === "custom" ? "" : "none"; });
+$("#fileCsv").addEventListener("change", e => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ""; });
+$("#fileIn").addEventListener("change", e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ""; });
+window.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+/* ---------- Start ---------- */
+(async function init(){
+  try {
+    db = await openDB();
+    await loadAll();
+    if (navigator.storage?.persist) navigator.storage.persist();
+  } catch (err) {
+    $("#view").innerHTML = `<div class="card"><h2>Storage unavailable</h2>This browser blocked local storage, so entries could not be saved. Open the app in Chrome, not in a private tab or an in-app viewer.</div>`;
+    return;
+  }
+  applyTheme();
+  setView("home");
+  const qs = new URLSearchParams(location.search), go = qs.get("go");
+  if (go) {
+    if (go === "add") addState().type = qs.get("type") === "Withdrawal" ? "Withdrawal" : "Deposit";
+    if (["add", "plans", "report", "log"].includes(go)) setView(go);
+    history.replaceState(null, "", location.pathname);
+  }
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
