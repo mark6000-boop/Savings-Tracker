@@ -1,0 +1,9 @@
+<div class="modal-backdrop" id="confirmScheduleModal" hidden>
+    <section class="app-modal" role="dialog" aria-modal="true" aria-labelledby="confirmScheduleTitle">
+        <div class="modal-heading"><div><h2 id="confirmScheduleTitle">Confirm Scheduled Deposit</h2><p class="muted" id="confirmScheduleSubtitle"></p></div><button type="button" class="icon-button" id="closeScheduleModal" aria-label="Close confirmation">×</button></div>
+        <p class="muted">Mark only the people who actually deposited. Unchecked members are recorded as missed and do not change balances.</p>
+        <div id="scheduleMemberConfirmations"></div>
+        <div id="scheduleConfirmError" class="form-error" role="alert" hidden></div>
+        <div class="modal-actions"><button type="button" class="button-secondary" id="cancelScheduleConfirm">Cancel</button><button type="button" class="button-primary" id="submitScheduleConfirm">Confirm Selected Deposits</button></div>
+    </section>
+</div>

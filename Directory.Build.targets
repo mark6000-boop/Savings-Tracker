@@ -1,0 +1,38 @@
+<Project>
+  <PropertyGroup>
+    <MvcBuildViews>true</MvcBuildViews>
+  </PropertyGroup>
+  <ItemGroup>
+	<Compile Include="Controllers\AddController.cs" />
+	<Compile Include="Controllers\OnboardingController.cs" />
+	<Compile Include="Controllers\TransactionsController.cs" />
+	<Compile Include="Controllers\SchedulesController.cs" />
+	<Compile Include="Controllers\SettingsController.cs" />
+	<Compile Include="Controllers\PlansController.cs" />
+	<Compile Include="Controllers\ReportsController.cs" />
+	<Compile Include="Models\MemberSetupViewModel.cs" />
+	<Compile Include="Models\OnboardingViewModel.cs" />
+	<Compile Include="Models\SettingsViewModel.cs" />
+	<Compile Include="Models\AddTransactionViewModel.cs" />
+	<Compile Include="Models\ScheduledDepositViewModel.cs" />
+	<Compile Include="Models\ConfirmScheduleViewModel.cs" />
+	<Compile Include="Services\IWorkspaceSetupService.cs" />
+	<Compile Include="Services\WorkspaceSetupService.cs" />
+	<Content Include="Content\themes.css" />
+	<Content Include="Content\app-components.css" />
+	<Content Include="Content\app-overrides.css" />
+	<Content Include="Scripts\workspace.js" />
+	<Content Include="Scripts\onboarding.js" />
+	<Content Include="Scripts\add-transaction.js" />
+	<Content Include="Scripts\scheduled-deposits.js" />
+	<Content Include="Scripts\accordion.js" />
+	<Content Include="Scripts\reports.js" />
+	<Content Include="Views\Home\Dashboard.cshtml" />
+	<Content Include="Views\Shared\_OnboardingModal.cshtml" />
+	<Content Include="Views\Shared\_ConfirmScheduleModal.cshtml" />
+	<Content Include="Views\Add\Index.cshtml" />
+	<Content Include="Views\Settings\Index.cshtml" />
+	<Content Include="Views\Plans\Index.cshtml" />
+	<Content Include="Views\Reports\Index.cshtml" />
+  </ItemGroup>
+</Project>

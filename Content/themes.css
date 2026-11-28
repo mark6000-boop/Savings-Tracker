@@ -1,0 +1,17 @@
+html[data-mode="dark"]{color-scheme:dark;--bg-app:#111516;--bg-card:#1A1F20;--bg-card-elevated:#23292B;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--border-subtle:rgba(255,255,255,.08);--danger-color:#F2706B}
+html[data-mode="light"]{color-scheme:light;--bg-app:#F1F5F9;--bg-card:#FFFFFF;--bg-card-elevated:#E2E8F0;--text-primary:#0F172A;--text-secondary:#475569;--border-subtle:rgba(15,23,42,.10);--danger-color:#DC2626}
+html[data-theme="teal"][data-mode="dark"]{--accent-primary:#2EE6C5;--text-on-accent:#062822;--accent-text:#2EE6C5}
+html[data-theme="teal"][data-mode="light"]{--accent-primary:#0D9488;--text-on-accent:#FFFFFF;--accent-text:#0F766E}
+html[data-theme="rose"][data-mode="dark"]{--accent-primary:#F472B6;--text-on-accent:#3B0722;--accent-text:#F472B6}
+html[data-theme="rose"][data-mode="light"]{--accent-primary:#DB2777;--text-on-accent:#FFFFFF;--accent-text:#BE185D}
+html[data-theme="lavender"][data-mode="dark"]{--accent-primary:#A78BFA;--text-on-accent:#1E1047;--accent-text:#C4B5FD}
+html[data-theme="lavender"][data-mode="light"]{--accent-primary:#7C3AED;--text-on-accent:#FFFFFF;--accent-text:#6D28D9}
+html[data-theme="sunset"][data-mode="dark"]{--accent-primary:#FB923C;--text-on-accent:#381604;--accent-text:#FDBA74}
+html[data-theme="sunset"][data-mode="light"]{--accent-primary:#EA580C;--text-on-accent:#FFFFFF;--accent-text:#C2410C}
+html[data-theme="ocean"][data-mode="dark"]{--accent-primary:#38BDF8;--text-on-accent:#06283D;--accent-text:#7DD3FC}
+html[data-theme="ocean"][data-mode="light"]{--accent-primary:#0284C7;--text-on-accent:#FFFFFF;--accent-text:#0369A1}
+html[data-theme="cocoa"][data-mode="dark"]{--accent-primary:#D6A278;--text-on-accent:#2B180A;--accent-text:#E5B996}
+html[data-theme="cocoa"][data-mode="light"]{--accent-primary:#8C5A32;--text-on-accent:#FFFFFF;--accent-text:#734623}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
+html[data-motion="calm"] *,html[data-motion="calm"] *::before,html[data-motion="calm"] *::after{scroll-behavior:auto!important;transition-duration:.12s!important;animation-duration:.12s!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

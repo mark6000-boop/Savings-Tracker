@@ -1,0 +1,35 @@
+<div class="modal-backdrop" id="onboardingModal" hidden>
+    <section class="app-modal onboarding-modal" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingStatus">
+        <div class="wizard-top"><span class="mascot" aria-hidden="true">🐷</span><div><h2 id="onboardingTitle">Welcome to Savings Tracker</h2><p id="onboardingStatus" class="muted">Step 1 of 5</p></div></div>
+        <div class="step-track" aria-hidden="true"><i id="onboardingProgress"></i></div>
+        <div class="wizard-steps">
+            <section class="wizard-step is-current" data-step="1">
+                <h3>Your savings, your rules</h3><p>Your workspace stays on this device. No account or cloud sync is required.</p>
+                <fieldset><legend>Savings mode</legend><div class="choice-row"><label class="choice-card"><input type="radio" name="savingsMode" value="Solo" checked><span>🙋 Solo Saver<small>One person</small></span></label><label class="choice-card"><input type="radio" name="savingsMode" value="Shared"><span>👥 Shared / Group<small>2–10 people</small></span></label></div></fieldset>
+                <label for="onboardingCurrency">Currency symbol</label><select id="onboardingCurrency"><option>₱</option><option>$</option><option>€</option><option>£</option></select>
+            </section>
+            <section class="wizard-step" data-step="2" hidden>
+                <h3>Who is saving?</h3><p>Each person gets a private password. Withdrawals use a fresh character challenge.</p>
+                <div class="member-editor" id="onboardingMembers"></div>
+                <div class="quorum-note" id="quorumNotice" hidden>With 3 or more members, at least 70% must approve withdrawals.</div>
+                <button type="button" class="button-secondary" id="addOnboardingMember">+ Add member</button>
+            </section>
+            <section class="wizard-step" data-step="3" hidden>
+                <h3>Set your first targets</h3><label for="onboardingGoal">Main savings goal</label><div class="input-with-prefix"><span id="onboardingCurrencyPrefix">₱</span><input id="onboardingGoal" type="number" min="0" step="0.01" inputmode="decimal" value="0.00"></div>
+                <label for="onboardingPlan">First plan / envelope</label><input id="onboardingPlan" maxlength="80" value="Emergency Fund" placeholder="e.g. Emergency Fund">
+            </section>
+            <section class="wizard-step" data-step="4" hidden>
+                <h3>Make it yours</h3><fieldset><legend>Color theme</legend><div class="theme-swatches" id="onboardingThemes">
+                    <button type="button" class="theme-swatch is-selected" data-theme="teal" aria-label="Teal theme"><i></i><span>Teal</span></button><button type="button" class="theme-swatch" data-theme="rose" aria-label="Rose theme"><i></i><span>Rose</span></button><button type="button" class="theme-swatch" data-theme="lavender" aria-label="Lavender theme"><i></i><span>Lavender</span></button><button type="button" class="theme-swatch" data-theme="sunset" aria-label="Sunset theme"><i></i><span>Sunset</span></button><button type="button" class="theme-swatch" data-theme="ocean" aria-label="Ocean theme"><i></i><span>Ocean</span></button><button type="button" class="theme-swatch" data-theme="cocoa" aria-label="Cocoa theme"><i></i><span>Cocoa</span></button>
+                </div></fieldset>
+                <fieldset><legend>Appearance</legend><div class="choice-row"><label class="choice-card"><input type="radio" name="appearanceMode" value="dark" checked><span>Dark mode</span></label><label class="choice-card"><input type="radio" name="appearanceMode" value="light"><span>Light mode</span></label></div></fieldset>
+                <label for="onboardingMotion">Motion</label><select id="onboardingMotion"><option value="full">Full</option><option value="calm">Calm</option><option value="off">Off</option></select>
+            </section>
+            <section class="wizard-step" data-step="5" hidden>
+                <h3>Your quick tour</h3><div class="tour-card"><p><b>Home</b> balances and goals · <b>Logbook</b> your history · <b>Add +</b> deposits and withdrawals · <b>Plans</b> envelopes and schedules · <b>Reports</b> your trends.</p><p><b>Withdraw 🔒</b> asks for random password characters. <b>🔔 Alerts</b> show scheduled deposits due. Export encrypted backups from Settings → Backup, Sync &amp; Privacy.</p></div>
+                <div class="wizard-error" id="onboardingError" role="alert" hidden></div>
+            </section>
+        </div>
+        <div class="wizard-actions"><button type="button" class="button-secondary" id="onboardingBack" hidden>Back</button><button type="button" class="button-primary" id="onboardingNext">Next</button></div>
+    </section>
+</div>

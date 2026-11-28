@@ -1,0 +1,17 @@
+@model SavingsTracker.Models.AddTransactionViewModel
+@{ ViewBag.Title = "Add transaction"; }
+<section class="page-heading"><div><p class="eyebrow">TRANSACTION</p><h1>Add to your savings</h1></div></section>
+<form id="transactionForm" class="app-card transaction-card" novalidate>
+    @Html.AntiForgeryToken()
+    <fieldset><legend>Who</legend><div class="member-selector" id="memberSelector" role="group" aria-label="Choose members"></div></fieldset>
+    <fieldset><legend>Type</legend><div class="segmented-control" id="transactionType"><button type="button" class="is-active" data-type="Deposit" aria-pressed="true">+ Deposit</button><button type="button" data-type="Withdrawal" aria-pressed="false">− Withdraw 🔒</button></div></fieldset>
+    <label for="transactionAmount">Amount (@Model.CurrencySymbol)</label><div class="amount-entry"><button type="button" id="clearAmount" aria-label="Clear amount">AC</button><input id="transactionAmount" name="Amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" autocomplete="off" required><button type="button" id="backspaceAmount" aria-label="Delete last digit">⌫</button></div>
+    <div class="quick-amounts" aria-label="Add an amount">@foreach (var value in new[] { 100, 200, 500, 1000, 2000 }) { <button type="button" class="quick-amount" data-add="@value">+@value.ToString("N0")</button> }</div>
+    <div class="split-banner" id="splitBanner" hidden><span id="splitDescription"></span><div class="segmented-control compact"><button type="button" data-split="split" class="is-active">Split equally</button><button type="button" data-split="each">Each person</button></div></div>
+    <div class="form-grid"><div><label for="transactionPlan">Plan</label><select id="transactionPlan" name="Plan"><option>Emergency Fund</option><option>Household</option><option>General</option></select></div><div><label for="transactionDate">Date</label><input id="transactionDate" name="TransactionDate" type="date" required></div></div>
+    <label for="transactionNote">Note <span class="muted">(optional)</span></label><input id="transactionNote" name="Note" maxlength="250" placeholder="Add a note">
+    <div class="suggestion-chips" aria-label="Note suggestions">@foreach (var note in new[] { "Payday", "Weekly quota", "Extra cash", "Bills" }) { <button type="button" class="suggestion-chip" data-note="@note">@note</button> }</div>
+    <div class="form-error" id="transactionError" role="alert" hidden></div>
+    <button class="button-primary submit-transaction" id="submitTransaction" type="submit">Save Deposit</button>
+</form>
+@section scripts { <script src="@Url.Content("~/Scripts/add-transaction.js")"></script> }

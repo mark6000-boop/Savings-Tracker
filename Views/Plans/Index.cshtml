@@ -1,0 +1,12 @@
+@{ ViewBag.Title = "Plans"; }
+<section class="page-heading"><div><p class="eyebrow">SAVING TOGETHER</p><h1>Plans &amp; schedules</h1><p class="muted">Set shared targets and confirm each person's scheduled contribution.</p></div></section>
+<section class="app-card"><h2>Plans</h2><div id="plansList" class="plans-list"><p class="muted">Plans you add appear here.</p></div><div class="form-grid"><div><label for="newPlanName">Plan name</label><input id="newPlanName" maxlength="80" placeholder="e.g. Household"></div><div><label for="newPlanTarget">Target (optional)</label><input id="newPlanTarget" type="number" min="0" step="0.01" inputmode="decimal"></div></div><button type="button" class="button-secondary" id="createPlan">Add plan</button></section>
+<section class="app-card"><div class="section-heading"><div><h2>Scheduled deposits</h2><p class="muted">Per-member amounts and due-date history.</p></div><button type="button" class="button-primary" id="toggleScheduleForm">+ New schedule</button></div>
+<form id="scheduleForm" class="schedule-form" hidden novalidate>
+    @Html.AntiForgeryToken()
+    <label for="scheduleName">Schedule name</label><input id="scheduleName" name="Name" maxlength="80" required placeholder="Weekly Savings Quota">
+    <div class="form-grid"><div><label for="schedulePlan">Target plan</label><select id="schedulePlan" name="TargetPlan"><option>Emergency Fund</option><option>Household</option><option>General</option></select></div><div><label for="scheduleStart">First due date</label><input id="scheduleStart" name="StartDueDate" type="date" required></div></div>
+    <div class="form-grid"><div><label for="scheduleFrequency">Frequency</label><select id="scheduleFrequency" name="Frequency"><option>One-time</option><option>Weekly</option><option>Bi-weekly</option><option>Monthly</option></select></div><div><label for="scheduleAmount">Expected amount per member</label><input id="scheduleAmount" name="ExpectedAmountPerMember" type="number" min="0.01" step="0.01" inputmode="decimal" required></div></div>
+    <fieldset><legend>Participating members</legend><div id="scheduleMembers" class="member-selector"></div></fieldset>
+    <div class="form-error" id="scheduleFormError" role="alert" hidden></div><button type="submit" class="button-primary" id="saveSchedule">Save schedule</button>
+</form><div id="scheduleList" class="schedule-list"><p class="muted">No schedules yet. Add one to set a due date.</p></div></section>

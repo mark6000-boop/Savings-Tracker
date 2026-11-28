@@ -1,0 +1,27 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="teal" data-mode="dark" data-motion="full">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111516" />
+    <title>@ViewBag.Title - Savings Tracker</title>
+    <script>(function(){try{var s=JSON.parse(localStorage.getItem('savingsTracker.workspace')||'{}');var r=document.documentElement;r.dataset.theme=s.settings&&s.settings.theme||'teal';r.dataset.mode=s.settings&&s.settings.mode||'dark';r.dataset.motion=s.settings&&s.settings.motion||'full';}catch(e){}})();</script>
+    <link rel="stylesheet" href="@Url.Content("~/Content/themes.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/app-components.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/app-overrides.css")" />
+    @RenderSection("head", required: false)
+</head>
+<body>
+    <form id="antiForgeryHost" class="visually-hidden" aria-hidden="true">@Html.AntiForgeryToken()</form>
+    <header class="app-header"><div><a href="@Url.Action("Index", "Home")" class="brand-title" id="appBrandTitle">Savings Tracker</a><div class="brand-subtitle" id="memberSubtitle">Local-first savings</div></div><div class="header-actions"><button class="icon-button" type="button" id="notificationBell" aria-label="Scheduled deposit alerts">🔔<span class="notification-count" id="notificationCount" hidden>0</span></button><a class="icon-button" href="@Url.Action("Index", "Settings")" aria-label="Settings">⚙️</a></div></header>
+    <main class="page-content" id="mainContent">@RenderBody()</main>
+    <nav class="bottom-nav" aria-label="Main navigation"><a href="@Url.Action("Index", "Home")" class="@(ViewContext.RouteData.Values["controller"].ToString() == "Home" ? "active" : "")"><span aria-hidden="true">⌂</span>Home</a><a href="@Url.Action("Index", "Home")#logbook"><span aria-hidden="true">☷</span>Logbook</a><a class="add-tab" href="@Url.Action("Index", "Add")" aria-label="Add transaction"><span aria-hidden="true">+</span>Add</a><a href="@Url.Action("Index", "Plans")" class="@(ViewContext.RouteData.Values["controller"].ToString() == "Plans" ? "active" : "")"><span aria-hidden="true">◎</span>Plans</a><a href="@Url.Action("Index", "Reports")" class="@(ViewContext.RouteData.Values["controller"].ToString() == "Reports" ? "active" : "")"><span aria-hidden="true">▥</span>Reports</a></nav>
+    @Html.Partial("_OnboardingModal")
+    @Html.Partial("_ConfirmScheduleModal")
+    <div id="appToast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script src="@Url.Content("~/Scripts/workspace.js")"></script>
+    <script src="@Url.Content("~/Scripts/onboarding.js")"></script>
+    <script src="@Url.Content("~/Scripts/scheduled-deposits.js")"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>
