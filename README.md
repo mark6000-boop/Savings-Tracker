@@ -1,65 +1,213 @@
-Savings Tracker v2.0.0
-A secure, multi-person, plan-based financial tracking web application built for households, groups, and collaborative savings goals. Designed locally-first for absolute data privacy and robust shared accountability.
+# 💰 Savings Tracker v2.0.0
 
-🎯 Purpose of the App
-Savings Tracker v2.0.0 is built to solve a specific challenge: how multiple people can save together and share funds securely without relying on a centralized cloud bank or complex commercial software.
+**A secure, multi-person, plan-based savings tracker built for households, groups, and collaborative financial goals.**
 
-It bridges the gap between casual piggy-bank apps and heavy financial tooling, giving groups precise control over shared financial plans, transparent logs, and strict multi-person withdrawal safety.
+Savings Tracker is a privacy-focused, locally stored financial tracking application designed to help people save together with transparency, accountability, and shared control.
 
-👥 Who Can Use It?
-Families & Households: Manage shared household savings, utility funds, or long-term family goals (e.g., vacations, home repairs, education funds) with transparent individual contributions.
+Built with a local-first approach, it provides the structure of a collaborative savings system without relying on a centralized cloud bank or complicated commercial financial software.
 
-Roommates & Flatmates: Keep track of shared living expenses, rent reserves, or grocery kitty funds securely.
+## 🎯 Purpose
 
-Savings Circles & Clubs (Paluwagan / Informal Groups): Manage group micro-savings where group consensus, quotas, and accountability are required.
+Saving money together requires trust, transparency, and accountability.
 
-Solo Savers: Easily scale down to a single-person tracker where your own password provides fast, friction-free tracking.
+Savings Tracker bridges the gap between simple piggy-bank applications and complex financial management tools by providing:
 
-✨ Key Features & Technical Details
-1. Multi-Person Group Management (1 to 10 Users)
-Flexible Roster: Manage up to 10 distinct profiles under one app.
+- Shared savings plans and financial goals
+- Transparent contribution and transaction records
+- Individual accountability for every participant
+- Multi-person withdrawal approval
+- Privacy-focused, offline-first data storage
 
-Quorum-Based Approvals: For groups of 3 or more, a dynamic quorum rule (at least 70% of active members rounded) must be present for any withdrawal.
+Whether you're managing household expenses, organizing a savings circle, or working toward a personal financial goal, Savings Tracker helps keep everyone informed and accountable.
 
-Absent Member Handling: If a member is away, they can verify remotely via their cognitive password. The system flags the absence, alerts the group, and blocks the next transaction until their recovery credentials are confirmed.
+## 👥 Who Is It For?
 
-2. Randomized Multi-Factor Withdrawal Security
-Individual Passwords: Each participant sets a secure password (minimum 4 characters).
+### Families & Households
+Manage shared household savings, emergency funds, utility reserves, or long-term goals such as vacations, home repairs, and education.
 
-Dynamic Character Challenges: Instead of a single static group code, each withdrawal prompts present members to type specific random indices of their password (e.g., "Lola: type the 4th and 9th characters"). This ensures high security without confusion over who enters what.
+### Roommates & Flatmates
+Track shared expenses, rent reserves, grocery funds, and other common financial responsibilities.
 
-Tamper-Evident Security Log: Tracks all sensitive actions with built-in protection against tampering. Failed attempts trigger temporary lockouts.
+### Savings Circles & Clubs
+Organize group savings, informal lending circles, or *paluwagan* arrangements with clear contribution records, savings quotas, and shared accountability.
 
-3. Plan-Based Categories & Financial Health
-Custom Savings Goals: Allocate funds into specific plans and envelopes.
+### Solo Savers
+Use the application as a personal savings tracker with simplified, password-protected access.
 
-Exact Decimal/Centavo Math: Built with precise arithmetic handling to prevent floating-point drift over thousands of entries.
+## ✨ Features
 
-Data Health Check Screen: Built-in diagnostics to confirm that plan balances add up correctly to totals, envelopes balance, and sync logs remain intact.
+### 1. Multi-Person Group Management
 
-4. Customization & Personalization
-Visual Themes: Choose from multiple themes (Teal, Rose, Lavender, Sunset, Ocean, Cocoa) with automatic light and dark mode switching.
+- Support for 1–10 individual profiles
+- Personalized member profiles with avatars and colors
+- Individual contribution tracking
+- Shared savings plans and group accountability
 
-Avatars & Mascots: Assign custom emojis and colors to each person, paired with a gentle bobby mascot on the dashboard.
+**Quorum-Based Withdrawal Approval**
 
-Adaptive Animations: Configurable motion settings (Full, Calm, or Off) that respect system-level reduce-motion preferences.
+For groups with three or more active members, withdrawals require approval from a dynamic quorum of at least 70% of active members, rounded up.
 
-5. Privacy & Offline-First Design
-Zero-Server Architecture: All data stays locally on your device inside your browser. No third-party servers see your financial history.
+**Absent Member Handling**
 
-Encrypted Backups: Optional passphrase-protected backups and sync exports secure your sensitive data and receipts.
+Members who are temporarily unavailable can verify their identity remotely using their cognitive password.
 
-Built-In Privacy Page: Clear overview of stored data, retention rules, and easy export/wipe capabilities.
+The system records their absence, notifies the group, and blocks the next transaction until the required recovery credentials have been confirmed.
 
-🗺️ Roadmap: Incoming Updates & Patches
-Following our software quality standards (aligned with ISO/IEC 25010 & 27001 principles), the upcoming development phases include:
+### 2. Multi-Person Withdrawal Security
 
-Split-Deposit Support: The ability to distribute a single deposit contribution across multiple savings goals simultaneously.
+**Individual Passwords**
 
-Instant Undo Bar: A temporary action banner right after saving or logging to instantly reverse accidental input mistakes.
+Each participant establishes their own password, with a minimum length of four characters.
 
-Streaks & Achievement Badges: Gamification elements to encourage consistent saving habits for individuals and groups.
+**Randomized Character Challenges**
 
-Target Management: Monthly savings targets assigned per person with visual pacing progress bars.
+Instead of relying on a single shared group code, the application requests randomly selected character positions from each participant's password during withdrawal approval.
 
-Enhanced Sync & Export: Live spreadsheet integration options (CSV/Excel sync workflows) for advanced offline reporting.
+For example:
+
+> Lola: Enter the 4th and 9th characters of your password.
+
+This approach adds an additional verification step while keeping the approval process straightforward for each participant.
+
+**Tamper-Evident Security Log**
+
+Sensitive actions are recorded in a security log designed to detect unauthorized modifications.
+
+Failed authentication attempts trigger temporary lockouts to help prevent repeated guessing.
+
+### 3. Savings Plans & Financial Tracking
+
+**Custom Savings Goals**
+
+Create dedicated savings plans for different financial objectives, such as:
+
+- Emergency funds
+- Household expenses
+- Travel and vacations
+- Education
+- Home improvements
+- Personal savings
+
+**Plan-Based Envelopes**
+
+Organize funds into individual plans and envelopes to maintain clear allocation and spending records.
+
+**Precise Decimal Arithmetic**
+
+Financial calculations use exact decimal or centavo-based arithmetic to avoid floating-point inaccuracies and preserve accurate balances over time.
+
+**Financial Health Check**
+
+Built-in diagnostics help verify:
+
+- Plan balances against overall totals
+- Envelope allocation consistency
+- Transaction record integrity
+- Synchronization log consistency
+
+### 4. Personalization & User Experience
+
+**Visual Themes**
+
+Choose from six customizable visual themes:
+
+- Teal
+- Rose
+- Lavender
+- Sunset
+- Ocean
+- Cocoa
+
+The application supports automatic light and dark mode switching.
+
+**Avatars & Mascots**
+
+Personalize member profiles with custom emojis and colors, accompanied by a friendly mascot on the dashboard.
+
+**Adaptive Animations**
+
+Choose from three motion settings:
+
+- Full — Full animation experience
+- Calm — Reduced animation
+- Off — Minimal motion
+
+The application also respects the operating system's `prefers-reduced-motion` accessibility setting.
+
+### 5. Privacy & Offline-First Architecture
+
+**Local-First Data Storage**
+
+Financial data is stored locally in the user's browser. The application is designed to operate without a centralized backend server.
+
+**Encrypted Backups**
+
+Optional passphrase-protected backups and synchronization exports help protect sensitive financial records and receipts.
+
+**Built-In Privacy Controls**
+
+The privacy page provides information about:
+
+- Data storage and retention
+- Backup and export options
+- Privacy practices
+- Data deletion and wipe capabilities
+
+Your financial history remains under your control.
+
+## 🛡️ Security & Privacy
+
+Savings Tracker is designed around privacy, transparency, and shared financial accountability.
+
+Key principles include:
+
+- Local-first data storage
+- Individual participant authentication
+- Multi-person withdrawal approval
+- Transaction and security logging
+- Encrypted backup options
+- No centralized financial data collection
+
+**Important:** Local-first storage does not automatically guarantee complete security. Device access, browser storage protection, password handling, backup encryption, and the integrity of the application's code are all important parts of the overall security model.
+
+For sensitive financial use, always maintain secure backups and use strong, unique passwords.
+
+## 🗺️ Roadmap
+
+The following features are planned for upcoming releases.
+
+### Split-Deposit Support
+Distribute a single deposit across multiple savings plans or envelopes in one transaction.
+
+### Instant Undo
+Display a temporary action banner after saving or logging a transaction, allowing users to quickly reverse accidental entries.
+
+### Streaks & Achievement Badges
+Encourage consistent saving habits through individual and group milestones.
+
+### Personal Savings Targets
+Assign monthly savings targets to each participant and display visual progress indicators.
+
+### Enhanced Sync & Export
+Introduce improved spreadsheet integration and offline reporting workflows, including CSV and Excel-compatible exports.
+
+## 🧰 Project Quality Standards
+
+Savings Tracker aims to follow established software quality and information security principles inspired by:
+
+- ISO/IEC 25010 — Software product quality
+- ISO/IEC 27001 — Information security management
+
+These principles guide the project's focus on reliability, usability, privacy, maintainability, and security.
+
+## 📌 Version
+
+**Current Version:** 2.0.0
+
+## ❤️ Built for Saving Together
+
+Savings Tracker makes collaborative saving more organized, transparent, and accountable.
+
+Whether you're saving with family, friends, roommates, or on your own, the goal is simple:
+
+**Save together. Stay accountable. Reach your goals.**
