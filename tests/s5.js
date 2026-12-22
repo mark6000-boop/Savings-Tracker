@@ -6,6 +6,7 @@ const ok=(c,m)=>console.log(c?"PASS":"FAIL",m);
  const p=await mk("light");
  await p.evaluate(async()=>{for(const [a,per,c] of [[1200,"p1","General"],[800,"p2","Future Travel"]]) await put("tx",{uid:uid(),ts:Date.now()-1e6,person:per,type:"Deposit",amount:a,cat:c,note:"seed"});TX=sortTx(await getAll("tx"));setView("more")});
  await p.waitForTimeout(400);
+ await p.click("#set-tab-personalize");await p.waitForTimeout(300);
  const acc=()=>p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
  ok(await acc()==="#0f766e","default accent teal");
  await p.click('[data-cu="pal:rose"]');await p.waitForTimeout(300);
@@ -27,7 +28,7 @@ const ok=(c,m)=>console.log(c?"PASS":"FAIL",m);
  await p.evaluate(()=>setView("log"));await p.waitForTimeout(400);
  ok((await p.locator(".dot").first().textContent()).trim().length>0&&(await p.locator(".dot").allTextContents()).some(t=>t.includes("🌸")),"logbook avatar");
  // animations off
- await p.evaluate(()=>setView("more"));await p.waitForTimeout(300);await p.click('[data-cu="anim:off"]');await p.waitForTimeout(300);
+ await p.evaluate(()=>setView("more"));await p.waitForTimeout(300);await p.click("#set-tab-personalize");await p.waitForTimeout(300);await p.click('[data-cu="anim:off"]');await p.waitForTimeout(300);
  r=await p.evaluate(()=>({a:document.documentElement.dataset.anim,n:getComputedStyle(document.querySelector(".card")).animationName}));ok(r.a==="off"&&r.n==="none","animations off "+JSON.stringify(r));
  await p.click('[data-cu="anim:full"]');
  // persistence on reload

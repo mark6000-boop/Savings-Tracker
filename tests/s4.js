@@ -16,7 +16,8 @@ const ok=(c,m)=>console.log(c?"PASS":"FAIL",m);
  await p.evaluate(async()=>{for(let i=0;i<8;i++)await takeSnapshot("manual");});
  k=await snaps();ok(k.length===6,"keeps latest 6 of auto/manual: "+k.length);
  // settings list
- await p.evaluate(()=>setView("more"));await p.waitForTimeout(500);
+ await p.evaluate(()=>setView("more"));await p.waitForTimeout(400);
+ await p.click("#set-tab-backups");await p.waitForTimeout(400);
  ok((await p.locator("[data-bkr]").count())===6,"settings lists snapshots with Restore");
  // damage data then restore from a snapshot via UI
  await p.evaluate(async()=>{await del("tx",TX[0].id);TX=sortTx(await getAll("tx"));});
@@ -25,15 +26,17 @@ const ok=(c,m)=>console.log(c?"PASS":"FAIL",m);
  let r=await p.evaluate(async()=>({tx:TX.length,net:net(TX),rc:(await getAll("rcpt")).length,kinds:(await getAll("bak")).map(x=>x.kind)}));
  ok(r.tx===2&&r.net===750&&r.rc===1&&r.kinds.includes("before restore"),"restore from snapshot keeps photos and makes a safety backup "+JSON.stringify(r));
  // erase keeps a safety snapshot; restore it
- await p.evaluate(()=>setView("more"));await p.waitForTimeout(300);await p.click("#reset");await p.waitForTimeout(2000);
+ await p.evaluate(()=>{SET.tab="overview";SET.q="";setView("more")});await p.waitForTimeout(300);await p.click("#set-tab-danger");await p.waitForTimeout(300);await p.click("#reset");await p.waitForTimeout(2000);
  r=await p.evaluate(async()=>({tx:TX.length,kinds:(await getAll("bak")).map(x=>x.kind)}));
  ok(r.tx===0&&r.kinds.includes("before erase"),"erase leaves a safety snapshot "+JSON.stringify(r.kinds));
- await p.evaluate(()=>{window.requireAuth=async()=>({p1:"pin",p2:"pin"});window.withdrawAuth=async()=>({p1:"pin",p2:"pin"});setView("more")});await p.waitForTimeout(500);
+ await p.evaluate(()=>{window.requireAuth=async()=>({p1:"pin",p2:"pin"});window.withdrawAuth=async()=>({p1:"pin",p2:"pin"});setView("more")});await p.waitForTimeout(400);
+ await p.click("#set-tab-backups");await p.waitForTimeout(400);
  const id=await p.evaluate(async()=>(await getAll("bak")).find(x=>x.kind==="before erase").id);
  await p.locator(`[data-bkr="${id}"]`).click();await p.waitForTimeout(1800);
  ok(await p.evaluate(()=>net(TX))===750,"recovered everything after erase");
  // copy to outside app (download fallback)
- await p.evaluate(()=>setView("more"));await p.waitForTimeout(300);
+ await p.evaluate(()=>{SET.tab="overview";SET.q="";setView("more")});await p.waitForTimeout(300);
+ await p.click("#set-tab-backups");await p.waitForTimeout(400);
  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#bakCopy")]);await d.saveAs("/tmp/e2e/copy.json");
  const j=JSON.parse(require("fs").readFileSync("/tmp/e2e/copy.json","utf8"));ok(j.app==="savings-tracker"&&j.tx.length===2&&Array.isArray(j.rcpt),"copy file valid, includes photos");
  ok(await p.evaluate(()=>!S.copyDue&&!!S.copyLast),"copy reminder cleared");

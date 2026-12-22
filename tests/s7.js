@@ -7,6 +7,7 @@ const PW={p1:"12345",p2:"mama",p3:"helloworld",p4:"13579",p5:"hihello"};
  await p.goto("http://localhost:8123/index.html");await p.waitForTimeout(900);
  // add 3 more people through the UI (no PINs yet -> no approval needed)
  await p.evaluate(()=>setView("more"));await p.waitForTimeout(300);
+ await p.click("#set-tab-general");await p.waitForTimeout(300);
  for(let i=0;i<3;i++){await p.click("#addPerson");await p.waitForTimeout(500);}
  ok(await p.evaluate(()=>people().length)===5,"five people after adding three");
  // set passwords + cognitive answers

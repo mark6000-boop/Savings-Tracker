@@ -41,7 +41,7 @@ const fs=require("fs");const ok=(c,m)=>console.log(c?"PASS":"FAIL",m);
  let hc=await C.evaluate(()=>healthChecks());ok(hc.every(x=>x.st!=="fail"),"health check: no failures on clean data ("+hc.filter(x=>x.st==="warn").length+" warnings)");
  await C.evaluate(async()=>{await put("tx",{uid:uid(),ts:Date.now(),person:"p1",type:"Deposit",amount:5,cat:"Ghost plan",note:"x"});await put("rcpt",{eid:"e",lid:"l",data:"data:image/jpeg;base64,AAAA",hash:"bad",ts:Date.now()-800*864e5});TX=sortTx(await getAll("tx"));});
  hc=await C.evaluate(()=>healthChecks());ok(hc.filter(x=>x.st==="fail").map(x=>x.t).join("|").includes("belongs to a plan")&&hc.some(x=>x.st==="fail"&&x.t.includes("photos")),"health check catches orphan entry and altered photo");
- await C.evaluate(()=>{setView("more")});await C.waitForTimeout(400);await C.click("#health");await C.waitForTimeout(2500);
+ await C.evaluate(()=>{setView("more")});await C.waitForTimeout(300);await C.click("#set-tab-privacy");await C.waitForTimeout(300);await C.click("#health");await C.waitForTimeout(2500);
  ok((await C.locator("#sheet").innerText()).includes("failed"),"health check sheet shows results");await C.evaluate(()=>closeSheet());
  // escape closes sheet, privacy sheet
  await C.click("#privInfo");await C.waitForTimeout(600);ok((await C.locator("#sheet").innerText()).includes("Receipt photos"),"privacy sheet with data inventory");await C.keyboard.press("Escape");await C.waitForTimeout(300);
