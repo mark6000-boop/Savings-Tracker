@@ -1,4 +1,4 @@
-# 💰 Savings Tracker v2.0.0
+# 💰 Savings Tracker v2.1.0
 
 **A secure, multi-person, plan-based savings tracker built for households, groups, and collaborative financial goals.**
 
@@ -118,7 +118,11 @@ Choose from six customizable visual themes:
 - Ocean
 - Cocoa
 
-The application supports automatic light and dark mode switching.
+The application supports automatic light and dark mode switching. The Cocoa theme pairs warm espresso and amber tones across cards, navigation, badges, the goal gauge, and monthly savings ticks, with accessible contrast in both light and dark mode. Instrument Sans and Fraunces are bundled for crisp, offline typography.
+
+**Settings for Every Screen**
+
+On phones and tablets, Settings opens with a compact overview, profile shortcuts, and a grouped menu for Security & Privacy, Preferences, and Data & Backups. Each section opens as a focused panel with a back-to-menu control and a contextual "Suggested next" strip. Desktop keeps the split-sidebar layout, and search stays in sync across views.
 
 **Avatars & Mascots**
 
@@ -142,7 +146,19 @@ Financial data is stored locally in the user's browser. The application is desig
 
 **Encrypted Backups**
 
-Optional passphrase-protected backups and synchronization exports help protect sensitive financial records and receipts.
+Optional passphrase-protected backups and synchronization exports (AES-256-GCM) help protect sensitive financial records and receipts. Encrypted files prompt for the passphrase when imported.
+
+**Automatic Backups & Safety Copies**
+
+The app keeps periodic on-device snapshots (the latest six) and saves a safety copy before every restore or erase. A gentle reminder helps you save a copy outside the app.
+
+**App Lock & Privacy Cover**
+
+Lock the app after a set time away, hide it in the recent-apps switcher, and review a privacy notice with a data inventory.
+
+**Data Health Check & Error Log**
+
+Run diagnostics for plan balances, pairing, envelopes, the security log chain, receipt fingerprints, backups, storage, and errors.
 
 **Built-In Privacy Controls**
 
@@ -152,6 +168,7 @@ The privacy page provides information about:
 - Backup and export options
 - Privacy practices
 - Data deletion and wipe capabilities
+- Deleting old receipt photos
 
 Your financial history remains under your control.
 
@@ -179,9 +196,6 @@ The following features are planned for upcoming releases.
 ### Split-Deposit Support
 Distribute a single deposit across multiple savings plans or envelopes in one transaction.
 
-### Instant Undo
-Display a temporary action banner after saving or logging a transaction, allowing users to quickly reverse accidental entries.
-
 ### Streaks & Achievement Badges
 Encourage consistent saving habits through individual and group milestones.
 
@@ -200,9 +214,42 @@ Savings Tracker aims to follow established software quality and information secu
 
 These principles guide the project's focus on reliability, usability, privacy, maintainability, and security.
 
+## 📝 Changelog
+
+### 2.1.0
+- Optional passphrase encryption (AES-256-GCM) for backup and sync files; encrypted files import with the passphrase.
+- Privacy and protection: privacy notice with data inventory, auto-lock, recent-apps cover, and deleting old receipt photos.
+- Data health check (balances, pairing, envelopes, log chain, photo fingerprints, backups, storage, errors) and an error log.
+- Undo bar after saving a deposit; logbook shows 150 entries at a time; centavo-exact totals and sums.
+- Accessibility pass (labelled fields, dialog roles, focus, Escape, tap size, contrast fixes) and strict Content-Security-Policy headers.
+- Polished Cocoa theme with warm espresso/amber surfaces, unified amber active states, an upgraded goal gauge and monthly ticks, and bundled Instrument Sans + Fraunces fonts.
+- Redesigned Settings for phones and tablets: compact overview, grouped menu, focused panels with back-to-menu, search sync, and contextual "Suggested next" links; desktop split sidebar preserved.
+- Added HOSTING.md, TESTING.md, automated tests, and `tools/make_headers.py` for CSP hashes.
+
+### 2.0.0
+- Up to 10 people or a single saver. Withdrawals: each present person types 2 random characters of their own password; 70% rule (rounded); absent people use their cognitive password and must change it afterwards. "PIN" is now "password".
+
+### 1.8.0
+- Color themes, mascot, avatars, person colors, corners, fonts, animations.
+
+### 1.7.0
+- Automatic backups about every 10 days (latest 6 kept), safety backups before restore and erase, "save a copy" reminder.
+
+### 1.6.0
+- Withdrawal envelopes with spending lines, receipt photos with fingerprints, 3-day receipt deadline, returns to any plan, tamper-evident security log, receipts audit tab.
+
+### 1.5.0
+- After-withdrawal plan prompt, moving funds between plans, closing and reopening plans.
+
+### 1.4.x
+- Goal alerts and milestones, pace coach, at-a-glance card, icon shortcuts, pinned summary notification. Settings button toggles. Import fix for report CSVs.
+
+### 1.3.0
+- Plans replace categories with per-plan goals; report builder; CSV sync import and export.
+
 ## 📌 Version
 
-**Current Version:** 2.0.0
+**Current Version:** 2.1.0
 
 ## ❤️ Built for Saving Together
 
