@@ -730,21 +730,50 @@ header.top .bn{border-color:#0b0418}
 .set-detail-bar .set-back{background:rgba(20,12,38,.86);border-color:rgba(228,216,255,.2);color:#f6f1ff}
 .set-detail-bar .set-back:hover{border-color:rgba(232,121,249,.55);background:rgba(46,26,78,.92);color:#f0abfc}
 
-/* Magic Bento cards: cursor spotlight, glowing bordered edge, subtle 3D tilt and click ripple.
-   Pure CSS + vanilla JS; adds no layout box of its own. */
+/* Magic Bento cards: global-cursor spotlight, glowing bordered edge, subtle 3D tilt and click ripple.
+   The document tracks the mouse once; every card derives its glow from the cursor in its own
+   coordinate space, so neighbouring cards catch the light along their shared edge. */
 .magic-bento{
-  --mx:50%; --my:50%; --rx:0deg; --ry:0deg;
   position:relative; isolation:isolate; overflow:hidden;
-  transform:perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
-  transition:transform .55s cubic-bezier(.22,1,.36,1),border-color .2s ease,background-color .2s ease,box-shadow .2s ease,opacity .2s ease;
+  transform-style:preserve-3d;
+  transition:transform .2s ease;
+  --glow-color:168,85,247; /* Violet/purple glow */
+  --mouse-x:-999px; --mouse-y:-999px;
+  --glow-opacity:0;
 }
-.magic-bento.tilting{transition:transform .08s linear,border-color .2s ease,background-color .2s ease,box-shadow .2s ease,opacity .2s ease;will-change:transform}
-.magic-bento::before,.magic-bento::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .28s ease}
-.magic-bento::before{z-index:-1;background:radial-gradient(340px circle at var(--mx) var(--my),rgba(192,132,252,.28),rgba(217,70,239,.10) 38%,transparent 68%)}
-.magic-bento::after{z-index:3;padding:1.5px;background:radial-gradient(240px circle at var(--mx) var(--my),#f5d0fe 0%,#c084fc 24%,rgba(168,85,247,.55) 46%,transparent 72%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-.magic-bento.hot::before,.magic-bento.hot::after{opacity:1}
-.magic-bento .bento-ripple{position:absolute;left:var(--rip-x,50%);top:var(--rip-y,50%);width:var(--rip-d,200px);height:var(--rip-d,200px);border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(233,213,255,.62) 0%,rgba(192,132,252,.4) 30%,rgba(147,51,234,.18) 54%,transparent 70%);transform:translate(-50%,-50%) scale(0);animation:bentoRipple .62s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes bentoRipple{0%{transform:translate(-50%,-50%) scale(0);opacity:.95}70%{opacity:.55}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+
+/* Inner spotlight glow (always listens to the global mouse) */
+.magic-bento::before{
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  background:radial-gradient(420px circle at var(--mouse-x) var(--mouse-y),rgba(var(--glow-color),.18),transparent 60%);
+  opacity:var(--glow-opacity); transition:opacity .3s ease;
+  pointer-events:none; z-index:1;
+}
+
+/* Glowing border that bleeds onto nearby cards */
+.magic-bento::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px;
+  background:radial-gradient(320px circle at var(--mouse-x) var(--mouse-y),rgba(var(--glow-color),.9),transparent 65%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  opacity:var(--glow-opacity); transition:opacity .3s ease;
+  pointer-events:none; z-index:2;
+}
+
+/* Click ripple: JS sets the span's top-left to the click point minus half its size,
+   so the scale animation grows outward from the cursor. */
+.magic-bento .magic-bento-ripple{
+  position:absolute; left:0; top:0; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle,rgba(233,213,255,.62) 0%,rgba(192,132,252,.4) 30%,rgba(147,51,234,.18) 54%,transparent 70%);
+  transform:scale(0);
+  animation:bentoRipple .6s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes bentoRipple{
+  0%{transform:scale(0);opacity:.95}
+  70%{opacity:.55}
+  100%{transform:scale(1);opacity:0}
+}
 
 /* Motion: restrained and optional */
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -852,7 +881,7 @@ html[data-anim="off"] #sb,html[data-anim="off"] #sb i{transition:none}
   html,body{background:#fff!important}
   body{padding:0;background:#fff;color:#000}
   .magic-bento{transform:none!important;overflow:visible}
-  .magic-bento::before,.magic-bento::after,.magic-bento .bento-ripple{display:none!important}
+  .magic-bento::before,.magic-bento::after,.magic-bento .magic-bento-ripple{display:none!important}
   main{padding:0;max-width:none}
   :root,:root[data-theme],:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--card-2:#fff;--ink:#000;--muted:#444;--line:#ccc;--line-strong:#ccc;--soft:#eee;--soft-2:#fff;--accent:#0f766e;--accent-ink:#fff;--dep:#15803d;--wd:#b91c1c;--wd-ink:#fff;--p1:#000;--p2:#000}
   .card{box-shadow:none;break-inside:avoid;border-color:#ccc}

@@ -231,66 +231,46 @@ function pinSummary(){
   }, 600);
 }
 
-/* ---------- Magic Bento cards: spotlight, border glow, tilt and click ripple ---------- */
-const bentoReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : {matches: false};
+/* ---------- Magic Bento cards: global-cursor spotlight, border glow, tilt and click ripple ---------- */
+const bentoReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
 const bentoAnim = () => document.documentElement.getAttribute("data-anim") || "full";
+
 function bentoBind(el){
-  if (el.dataset.bento) return;
+  if (!el || el.dataset.bento) return;
   el.dataset.bento = "1";
-  let raf = 0, px = 0, py = 0;
-  const rest = () => {
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    el.classList.remove("hot", "tilting");
-    el.style.setProperty("--rx", "0deg");
-    el.style.setProperty("--ry", "0deg");
-  };
-  el.addEventListener("pointermove", e => {
-    if (e.pointerType === "touch") return;
-    px = e.clientX; py = e.clientY;
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const cx = Math.min(1, Math.max(0, (px - r.left) / r.width));
-      const cy = Math.min(1, Math.max(0, (py - r.top) / r.height));
-      el.style.setProperty("--mx", (cx * 100).toFixed(2) + "%");
-      el.style.setProperty("--my", (cy * 100).toFixed(2) + "%");
-      el.classList.add("hot");
-      const a = bentoAnim();
-      if (bentoReduce.matches || a === "off") {
-        el.classList.remove("tilting");
-        el.style.setProperty("--rx", "0deg");
-        el.style.setProperty("--ry", "0deg");
-        return;
-      }
-      const k = a === "calm" ? 0.45 : 1;
-      el.classList.add("tilting");
-      el.style.setProperty("--rx", ((0.5 - cy) * 6 * k).toFixed(2) + "deg");
-      el.style.setProperty("--ry", ((cx - 0.5) * 6 * k).toFixed(2) + "deg");
-    });
-  });
-  el.addEventListener("pointerleave", rest);
-  el.addEventListener("pointercancel", rest);
-  el.addEventListener("pointerdown", e => {
+  el.addEventListener("mousemove", (e) => {
     const a = bentoAnim();
-    if (bentoReduce.matches || a === "off") return;
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const d = Math.ceil(Math.hypot(r.width, r.height) * 2.1);
-    const sp = document.createElement("span");
-    sp.className = "bento-ripple";
-    sp.setAttribute("aria-hidden", "true");
-    sp.style.setProperty("--rip-x", (e.clientX - r.left) + "px");
-    sp.style.setProperty("--rip-y", (e.clientY - r.top) + "px");
-    sp.style.setProperty("--rip-d", d + "px");
-    if (a === "calm") sp.style.animationDuration = ".42s";
-    el.appendChild(sp);
-    const rm = () => sp.remove();
-    sp.addEventListener("animationend", rm, {once: true});
-    setTimeout(rm, 900);
+    if (bentoReduce.matches || a === "off") {
+      el.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const k = a === "calm" ? 0.45 : 1;
+    const rotateX = (((e.clientY - rect.top) / rect.height - 0.5) * -6 * k);
+    const rotateY = (((e.clientX - rect.left) / rect.width - 0.5) * 6 * k);
+    el.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+  });
+  el.addEventListener("mouseleave", () => {
+    el.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
+  });
+  el.addEventListener("click", (e) => {
+    if (bentoReduce.matches || bentoAnim() === "off") return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const size = Math.max(rect.width, rect.height) * 0.5;
+    const ripple = document.createElement("span");
+    ripple.className = "magic-bento-ripple";
+    ripple.setAttribute("aria-hidden", "true");
+    ripple.style.width = ripple.style.height = `${size}px`;
+    ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+    if (bentoAnim() === "calm") ripple.style.animationDuration = ".42s";
+    el.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
   });
 }
+
 function enhanceBento(root){
   if (!root || !root.querySelectorAll) return;
   root.querySelectorAll(".card, .notice-card").forEach(el => {
@@ -298,4 +278,23 @@ function enhanceBento(root){
     bentoBind(el);
   });
 }
+
+// One global tracker: every card reads the cursor in its own coordinate space, so a card
+// next to the pointer lights up along the shared edge without the pointer touching it.
+document.addEventListener("mousemove", (e) => {
+  document.querySelectorAll(".magic-bento").forEach((card) => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    card.style.setProperty("--mouse-x", `${x}px`);
+    card.style.setProperty("--mouse-y", `${y}px`);
+    card.style.setProperty("--glow-opacity", "1");
+  });
+});
+
+document.addEventListener("mouseleave", () => {
+  document.querySelectorAll(".magic-bento").forEach((card) => {
+    card.style.setProperty("--glow-opacity", "0");
+  });
+});
 
