@@ -231,44 +231,290 @@ function pinSummary(){
   }, 600);
 }
 
-/* ---------- Magic Bento cards: global-cursor spotlight, border glow, tilt and click ripple ---------- */
+/* ---------- Magic Bento cards: pointer spotlight, border glow, tilt, ripples and touch ambient drift ---------- */
 const bentoReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
+const bentoCoarse = window.matchMedia ? window.matchMedia("(pointer: coarse)") : {matches:false};
 const bentoAnim = () => document.documentElement.getAttribute("data-anim") || "full";
+const bentoMotionOff = () => bentoReduce.matches || bentoAnim() === "off";
+const BENTO_T = {
+  ambientOpacity: 0.3,
+  ambientInner: 0.45,
+  ambientBorder: 1,
+  ambientPeriod: 12000,
+  ambientFadeIn: 600,
+  ambientFadeOut: 500,
+  tapHold: 500,
+  activeFadeIn: 100,
+  activeFadeOut: 450,
+  scrollFadeOut: 420,
+  idleDelay: 1650,
+  scrollThreshold: 9,
+  dragThreshold: 6,
+  mouseFade: 300
+};
+const bentoEase = {
+  out: t => 1 - Math.pow(1 - t, 3),
+  inOut: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  linear: t => t
+};
+const BENTO = {
+  cards: new Set(),
+  raf: 0,
+  lastTs: 0,
+  phase: 0,
+  touchMode: !!bentoCoarse.matches,
+  ambientReady: !!bentoCoarse.matches && !bentoMotionOff() && !document.hidden,
+  ambientRunning: false,
+  scrolling: false,
+  inputFocused: false,
+  hidden: !!document.hidden,
+  idleTimer: 0,
+  holdTimer: 0,
+  focusTimer: 0,
+  rippleTimers: new Set(),
+  pointer: null,
+  active: null,
+  lastTilt: null,
+  touchRipple: null
+};
+
+function bentoState(el){
+  let st = el.__bentoState;
+  if (!st) {
+    st = el.__bentoState = {
+      el, x: -999, y: -999, appliedX: -999, appliedY: -999,
+      op: 0, target: 0, appliedOp: 0,
+      inner: 1, border: 1, appliedInner: null, appliedBorder: null,
+      mode: "none", fade: null, leaveHandler: null
+    };
+  }
+  return st;
+}
+
+function bentoRequestTick(){
+  if (!BENTO.raf && !BENTO.hidden && !document.hidden) BENTO.raf = requestAnimationFrame(bentoTick);
+}
+
+function bentoCurrentOp(st, now){
+  if (!st.fade) return st.op;
+  const f = st.fade;
+  if (f.dur <= 0) return f.to;
+  const t = Math.min(1, Math.max(0, (now - f.start) / f.dur));
+  return f.from + (f.to - f.from) * bentoEase[f.ease](t);
+}
+
+function bentoFade(st, to, dur, easeName){
+  if (!st) return;
+  if (st.fade && st.fade.to === to && st.target === to) return;
+  if (!st.fade && Math.abs(st.op - to) < 0.0001) { st.target = to; st.op = to; return; }
+  const now = performance.now();
+  const from = bentoCurrentOp(st, now);
+  const d = bentoMotionOff() ? 0 : Math.max(0, dur || 0);
+  st.target = to;
+  if (d <= 0) {
+    st.fade = null;
+    st.op = to;
+    bentoOnFadeDone(st);
+    bentoRequestTick();
+    return;
+  }
+  st.fade = {from, to, start: now, dur: d, ease: bentoEase[easeName] ? easeName : "out"};
+  bentoRequestTick();
+}
+
+function bentoOnFadeDone(st){
+  if (st.op <= 0.0001) {
+    st.op = 0;
+    if (st.mode === "active") {
+      if (BENTO.active && BENTO.active.card === st.el && BENTO.active.phase === "fading") BENTO.active = null;
+      if (!BENTO.active || BENTO.active.card !== st.el) st.mode = "none";
+    } else if (st.mode === "ambient" || st.mode === "desktop") {
+      st.mode = "none";
+    }
+  }
+}
+
+function bentoApplyState(st){
+  const el = st.el;
+  if (st.x !== st.appliedX || st.y !== st.appliedY) {
+    const xs = `${st.x}px`, ys = `${st.y}px`;
+    el.style.setProperty("--glow-x", xs);
+    el.style.setProperty("--glow-y", ys);
+    el.style.setProperty("--mouse-x", xs);
+    el.style.setProperty("--mouse-y", ys);
+    st.appliedX = st.x; st.appliedY = st.y;
+  }
+  if (st.op !== st.appliedOp) {
+    const oval = Math.round(st.op * 1000) / 1000;
+    el.style.setProperty("--glow-opacity", String(oval));
+    st.op = oval;
+    st.appliedOp = oval;
+  }
+  if (st.inner !== st.appliedInner) {
+    el.style.setProperty("--glow-inner", String(st.inner));
+    st.appliedInner = st.inner;
+  }
+  if (st.border !== st.appliedBorder) {
+    el.style.setProperty("--glow-border", String(st.border));
+    st.appliedBorder = st.border;
+  }
+}
+
+function bentoSetAmbientPosition(card, st){
+  const rect = card.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const theta = (BENTO.phase / BENTO_T.ambientPeriod) * Math.PI * 2;
+  st.x = rect.width / 2 + Math.cos(theta) * rect.width * 0.43;
+  st.y = rect.height / 2 + Math.sin(theta) * rect.height * 0.43;
+}
+
+function bentoStartAmbientCard(card){
+  const st = bentoState(card);
+  if (st.mode === "active" || st.mode === "desktop") return;
+  st.mode = "ambient";
+  st.inner = BENTO_T.ambientInner;
+  st.border = BENTO_T.ambientBorder;
+  bentoSetAmbientPosition(card, st);
+  bentoFade(st, BENTO_T.ambientOpacity, BENTO_T.ambientFadeIn, "inOut");
+}
+
+function bentoShouldAmbient(){
+  return !!BENTO.touchMode && BENTO.ambientReady && !BENTO.scrolling &&
+    !BENTO.pointer && !BENTO.active && !BENTO.inputFocused &&
+    !BENTO.hidden && !document.hidden && !bentoMotionOff();
+}
+
+function bentoStopAmbient(){
+  BENTO.ambientReady = false;
+  BENTO.ambientRunning = false;
+  BENTO.cards.forEach(card => {
+    if (!card.isConnected) return;
+    const st = bentoState(card);
+    if (st.mode === "ambient") bentoFade(st, 0, BENTO_T.ambientFadeOut, "out");
+  });
+  bentoRequestTick();
+}
+
+function bentoSyncAmbient(){
+  const want = bentoShouldAmbient();
+  if (want) {
+    if (!BENTO.ambientRunning) BENTO.ambientRunning = true;
+    BENTO.cards.forEach(card => {
+      if (!card.isConnected) return;
+      const st = bentoState(card);
+      if (st.mode === "none" || (st.mode === "ambient" && st.target !== BENTO_T.ambientOpacity)) bentoStartAmbientCard(card);
+    });
+    bentoRequestTick();
+  } else {
+    const was = BENTO.ambientRunning;
+    BENTO.ambientRunning = false;
+    BENTO.cards.forEach(card => {
+      if (!card.isConnected) return;
+      const st = bentoState(card);
+      if (st.mode === "ambient") bentoFade(st, 0, BENTO_T.ambientFadeOut, "out");
+    });
+    if (was) bentoRequestTick();
+  }
+}
+
+function bentoRemoveCard(card){
+  const st = card.__bentoState;
+  if (st && st.leaveHandler) card.removeEventListener("pointerleave", st.leaveHandler);
+  delete card.__bentoState;
+  delete card.__bentoLayer;
+  BENTO.cards.delete(card);
+  if (BENTO.lastTilt === card) BENTO.lastTilt = null;
+  if (BENTO.active && BENTO.active.card === card) BENTO.active = null;
+  if (BENTO.pointer && BENTO.pointer.card === card) {
+    BENTO.pointer.card = null;
+    BENTO.pointer.scroll = true;
+  }
+}
+
+function bentoPrune(){
+  for (const card of Array.from(BENTO.cards)) if (!card.isConnected) bentoRemoveCard(card);
+}
+
+function bentoLayer(card){
+  let layer = card.__bentoLayer;
+  if (!layer || layer.parentNode !== card) {
+    layer = null;
+    for (const ch of card.children) {
+      if (ch.classList && ch.classList.contains("magic-bento-layer")) { layer = ch; break; }
+    }
+    if (!layer) {
+      layer = document.createElement("span");
+      layer.className = "magic-bento-layer";
+      layer.setAttribute("aria-hidden", "true");
+      card.appendChild(layer);
+    }
+    card.__bentoLayer = layer;
+  }
+  return layer;
+}
+
+function bentoSpawnRipple(card, clientX, clientY, keyboard){
+  if (!card || !card.isConnected || bentoMotionOff()) return;
+  const rect = card.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  let px = clientX - rect.left;
+  let py = clientY - rect.top;
+  if (keyboard || !isFinite(px) || !isFinite(py)) { px = rect.width / 2; py = rect.height / 2; }
+  const size = Math.max(rect.width, rect.height) * 0.5;
+  const ripple = document.createElement("span");
+  ripple.className = "magic-bento-ripple";
+  ripple.setAttribute("aria-hidden", "true");
+  ripple.style.width = ripple.style.height = `${size}px`;
+  ripple.style.left = `${px - size / 2}px`;
+  ripple.style.top = `${py - size / 2}px`;
+  if (bentoAnim() === "calm") ripple.style.animationDuration = ".42s";
+  bentoLayer(card).appendChild(ripple);
+  const timer = setTimeout(() => {
+    BENTO.rippleTimers.delete(timer);
+    ripple.remove();
+  }, bentoAnim() === "calm" ? 480 : 640);
+  BENTO.rippleTimers.add(timer);
+}
+
+function bentoResetTilt(el){
+  if (el) el.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
+}
+
+function bentoClearTilt(){
+  if (BENTO.lastTilt) { bentoResetTilt(BENTO.lastTilt); BENTO.lastTilt = null; }
+}
+
+function bentoTilt(e){
+  const card = e.target && e.target.closest ? e.target.closest(".magic-bento") : null;
+  if (!card) { bentoClearTilt(); return; }
+  if (BENTO.lastTilt && BENTO.lastTilt !== card) bentoResetTilt(BENTO.lastTilt);
+  BENTO.lastTilt = card;
+  const a = bentoAnim();
+  if (bentoReduce.matches || a === "off") {
+    bentoResetTilt(card);
+    return;
+  }
+  const rect = card.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const k = a === "calm" ? 0.45 : 1;
+  const rotateX = (((e.clientY - rect.top) / rect.height - 0.5) * -6 * k);
+  const rotateY = (((e.clientX - rect.left) / rect.width - 0.5) * 6 * k);
+  card.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+}
 
 function bentoBind(el){
   if (!el || el.dataset.bento) return;
   el.dataset.bento = "1";
-  el.addEventListener("mousemove", (e) => {
-    const a = bentoAnim();
-    if (bentoReduce.matches || a === "off") {
-      el.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
-      return;
-    }
-    const rect = el.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const k = a === "calm" ? 0.45 : 1;
-    const rotateX = (((e.clientY - rect.top) / rect.height - 0.5) * -6 * k);
-    const rotateY = (((e.clientX - rect.left) / rect.width - 0.5) * 6 * k);
-    el.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-  });
-  el.addEventListener("mouseleave", () => {
-    el.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
-  });
-  el.addEventListener("click", (e) => {
-    if (bentoReduce.matches || bentoAnim() === "off") return;
-    const rect = el.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const size = Math.max(rect.width, rect.height) * 0.5;
-    const ripple = document.createElement("span");
-    ripple.className = "magic-bento-ripple";
-    ripple.setAttribute("aria-hidden", "true");
-    ripple.style.width = ripple.style.height = `${size}px`;
-    ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
-    ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
-    if (bentoAnim() === "calm") ripple.style.animationDuration = ".42s";
-    el.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 600);
-  });
+  bentoLayer(el);
+  const st = bentoState(el);
+  st.leaveHandler = (e) => {
+    if (!bentoIsDesktopMouse(e)) return;
+    if (BENTO.lastTilt === el) { bentoResetTilt(el); BENTO.lastTilt = null; }
+  };
+  el.addEventListener("pointerleave", st.leaveHandler, {passive:true});
+  BENTO.cards.add(el);
+  if (BENTO.ambientRunning && bentoShouldAmbient()) bentoStartAmbientCard(el);
+  bentoRequestTick();
 }
 
 function enhanceBento(root){
@@ -277,24 +523,468 @@ function enhanceBento(root){
     if (!el.classList.contains("magic-bento")) el.classList.add("magic-bento");
     bentoBind(el);
   });
+  bentoPrune();
+  if (BENTO.inputFocused && !bentoActiveInput()) {
+    BENTO.inputFocused = false;
+    if (BENTO.touchMode && !BENTO.hidden) bentoScheduleIdle();
+  }
+  bentoSyncAmbient();
+  bentoRequestTick();
 }
 
-// One global tracker: every card reads the cursor in its own coordinate space, so a card
-// next to the pointer lights up along the shared edge without the pointer touching it.
-document.addEventListener("mousemove", (e) => {
-  document.querySelectorAll(".magic-bento").forEach((card) => {
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    card.style.setProperty("--mouse-x", `${x}px`);
-    card.style.setProperty("--mouse-y", `${y}px`);
-    card.style.setProperty("--glow-opacity", "1");
-  });
-});
+function bentoIsTouchPointer(e){
+  if (!e) return false;
+  if (e.pointerType === "touch" || e.pointerType === "pen") return true;
+  return !!bentoCoarse.matches;
+}
 
-document.addEventListener("mouseleave", () => {
-  document.querySelectorAll(".magic-bento").forEach((card) => {
-    card.style.setProperty("--glow-opacity", "0");
+function bentoIsDesktopMouse(e){
+  if (!e) return false;
+  if (bentoCoarse.matches) return false;
+  return e.pointerType === "mouse" || !e.pointerType;
+}
+
+function bentoInputTarget(el){
+  if (!el || !el.tagName || !el.closest) return false;
+  const tag = el.tagName;
+  let ok = false;
+  if (tag === "INPUT") {
+    const type = (el.getAttribute("type") || "text").toLowerCase();
+    ok = !/^(checkbox|radio|button|submit|reset|range|file|color|hidden|image)$/.test(type);
+  } else if (tag === "SELECT" || tag === "TEXTAREA") ok = true;
+  if (!ok) return false;
+  return !!el.closest(".magic-bento");
+}
+
+function bentoActiveInput(){
+  const el = document.activeElement;
+  if (!bentoInputTarget(el)) return null;
+  try { if (el.getClientRects && !el.getClientRects().length) return null; } catch (_) {}
+  return el;
+}
+
+function bentoScheduleIdle(delay){
+  clearTimeout(BENTO.idleTimer);
+  BENTO.idleTimer = setTimeout(bentoOnIdle, typeof delay === "number" ? delay : BENTO_T.idleDelay);
+}
+
+function bentoOnIdle(){
+  BENTO.idleTimer = 0;
+  if (document.hidden || BENTO.inputFocused || BENTO.pointer) return;
+  if (BENTO.active) { BENTO.idleTimer = setTimeout(bentoOnIdle, 120); return; }
+  if (!BENTO.touchMode || bentoMotionOff()) return;
+  BENTO.scrolling = false;
+  BENTO.ambientReady = true;
+  bentoSyncAmbient();
+  bentoRequestTick();
+}
+
+function bentoEnterScroll(){
+  if (!BENTO.touchMode && !BENTO.pointer && !BENTO.active) return;
+  BENTO.scrolling = true;
+  BENTO.ambientReady = false;
+  clearTimeout(BENTO.holdTimer); BENTO.holdTimer = 0;
+  if (BENTO.pointer) BENTO.pointer.scroll = true;
+  bentoStopAmbient();
+  if (BENTO.active) bentoFadeActiveOut(BENTO.active, BENTO_T.scrollFadeOut);
+  bentoScheduleIdle();
+  bentoRequestTick();
+}
+
+function bentoOnScroll(){
+  if (!BENTO.touchMode && !BENTO.pointer && !BENTO.active) return;
+  bentoEnterScroll();
+}
+
+function bentoStopDesktopGlow(){
+  bentoClearTilt();
+  BENTO.cards.forEach(card => {
+    if (!card.isConnected) return;
+    const st = bentoState(card);
+    if (st.mode === "desktop") bentoFade(st, 0, BENTO_T.mouseFade, "out");
   });
-});
+  bentoRequestTick();
+}
+
+function bentoUpdateDesktop(e){
+  if (BENTO.inputFocused && bentoActiveInput()) return;
+  if (BENTO.touchMode) {
+    BENTO.touchMode = false;
+    BENTO.ambientReady = false;
+    BENTO.scrolling = false;
+    clearTimeout(BENTO.idleTimer); BENTO.idleTimer = 0;
+    bentoStopAmbient();
+    bentoClearTilt();
+  }
+  if (!BENTO.cards.size) return;
+  BENTO.cards.forEach(card => {
+    if (!card.isConnected) return;
+    const st = bentoState(card);
+    const rect = card.getBoundingClientRect();
+    st.x = e.clientX - rect.left;
+    st.y = e.clientY - rect.top;
+    const wasDesktop = st.mode === "desktop";
+    if (!wasDesktop) {
+      st.mode = "desktop";
+      st.inner = 1; st.border = 1;
+      bentoFade(st, 1, BENTO_T.mouseFade, "out");
+    } else {
+      st.inner = 1; st.border = 1;
+      if (st.target !== 1) bentoFade(st, 1, BENTO_T.mouseFade, "out");
+    }
+  });
+  bentoRequestTick();
+}
+
+function bentoSetCardPoint(card, clientX, clientY){
+  const rect = card.getBoundingClientRect();
+  const st = bentoState(card);
+  st.x = clientX - rect.left;
+  st.y = clientY - rect.top;
+}
+
+function bentoFadeActiveOut(a, dur){
+  if (!a) return;
+  clearTimeout(BENTO.holdTimer); BENTO.holdTimer = 0;
+  a.phase = "fading";
+  const st = bentoState(a.card);
+  st.mode = "active";
+  st.inner = 1; st.border = 1;
+  bentoFade(st, 0, typeof dur === "number" ? dur : BENTO_T.activeFadeOut, "out");
+  bentoRequestTick();
+}
+
+function bentoOnPointerDown(e){
+  if (BENTO.pointer && e.pointerType === "touch" && e.pointerId !== BENTO.pointer.id) return;
+  if (BENTO.inputFocused && !bentoActiveInput()) BENTO.inputFocused = false;
+  const target = e.target && e.target.closest ? e.target.closest(".magic-bento") : null;
+  if (bentoIsTouchPointer(e)) {
+    BENTO.touchMode = true;
+    BENTO.scrolling = false;
+    BENTO.ambientReady = false;
+    clearTimeout(BENTO.idleTimer); BENTO.idleTimer = 0;
+    clearTimeout(BENTO.holdTimer); BENTO.holdTimer = 0;
+    bentoStopAmbient();
+    bentoStopDesktopGlow();
+    const oldActive = BENTO.active;
+    if (oldActive && oldActive.card !== target) bentoFadeActiveOut(oldActive, 260);
+    BENTO.pointer = {
+      id: e.pointerId, card: target,
+      downAt: performance.now(), downX: e.clientX, downY: e.clientY,
+      moved: false, scroll: false
+    };
+    if (target) {
+      const active = {card: target, phase: "pressing", id: e.pointerId};
+      BENTO.active = active;
+      const st = bentoState(target);
+      st.mode = "active";
+      st.inner = 1; st.border = 1;
+      bentoSetCardPoint(target, e.clientX, e.clientY);
+      bentoFade(st, 1, BENTO_T.activeFadeIn, "out");
+      bentoSpawnRipple(target, e.clientX, e.clientY, false);
+      BENTO.touchRipple = {card: target, ts: performance.now()};
+    } else if (BENTO.active) {
+      bentoFadeActiveOut(BENTO.active, 260);
+    }
+    bentoRequestTick();
+    return;
+  }
+  if (bentoIsDesktopMouse(e)) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (BENTO.inputFocused && bentoActiveInput()) return;
+    BENTO.touchRipple = null;
+    bentoUpdateDesktop(e);
+  }
+}
+
+function bentoOnPointerMove(e){
+  if (BENTO.pointer && bentoIsTouchPointer(e) && e.pointerId === BENTO.pointer.id) {
+    bentoHandleTouchMove(e);
+    return;
+  }
+  if (bentoIsDesktopMouse(e)) {
+    if (BENTO.inputFocused && bentoActiveInput()) return;
+    if (BENTO.inputFocused && !bentoActiveInput()) {
+      BENTO.inputFocused = false;
+      if (BENTO.touchMode) bentoScheduleIdle();
+    }
+    bentoUpdateDesktop(e);
+    bentoTilt(e);
+  }
+}
+
+function bentoHandleTouchMove(e){
+  const p = BENTO.pointer; if (!p) return;
+  const dx = e.clientX - p.downX;
+  const dy = e.clientY - p.downY;
+  if (!p.scroll && Math.abs(dy) > BENTO_T.scrollThreshold) {
+    p.scroll = true;
+    bentoEnterScroll();
+    return;
+  }
+  if (p.scroll) return;
+  if (Math.hypot(dx, dy) > BENTO_T.dragThreshold) p.moved = true;
+  if (p.card && BENTO.active && BENTO.active.card === p.card && BENTO.active.phase === "pressing") {
+    bentoSetCardPoint(p.card, e.clientX, e.clientY);
+    bentoRequestTick();
+  }
+}
+
+function bentoFinishTouchPointer(cancelled){
+  const p = BENTO.pointer; if (!p) return;
+  BENTO.pointer = null;
+  const a = p.card && BENTO.active && BENTO.active.card === p.card ? BENTO.active : null;
+  if (p.scroll || cancelled) {
+    if (a) bentoFadeActiveOut(a, BENTO_T.scrollFadeOut);
+  } else if (a) {
+    if (p.moved) {
+      bentoFadeActiveOut(a);
+    } else {
+      const remaining = Math.max(0, BENTO_T.tapHold - (performance.now() - p.downAt));
+      if (remaining <= 0) bentoFadeActiveOut(a);
+      else {
+        a.phase = "holding";
+        clearTimeout(BENTO.holdTimer);
+        BENTO.holdTimer = setTimeout(() => {
+          BENTO.holdTimer = 0;
+          if (BENTO.active === a) bentoFadeActiveOut(a);
+        }, remaining);
+      }
+    }
+  }
+  bentoScheduleIdle();
+  bentoRequestTick();
+}
+
+function bentoOnPointerUp(e){
+  if (!BENTO.pointer || !bentoIsTouchPointer(e)) return;
+  if (BENTO.pointer.id !== e.pointerId) return;
+  bentoFinishTouchPointer(false);
+}
+
+function bentoOnPointerCancel(e){
+  if (!BENTO.pointer || !bentoIsTouchPointer(e)) return;
+  if (BENTO.pointer.id !== e.pointerId) return;
+  BENTO.pointer.scroll = true;
+  BENTO.pointer = null;
+  bentoEnterScroll();
+}
+
+function bentoOnPointerLeave(e){
+  if (!bentoIsDesktopMouse(e)) return;
+  const t = e.target;
+  if (t && t !== document && t !== document.documentElement && t !== window) return;
+  bentoClearTilt();
+  BENTO.cards.forEach(card => {
+    if (!card.isConnected) return;
+    const st = bentoState(card);
+    if (st.mode === "desktop") bentoFade(st, 0, BENTO_T.mouseFade, "out");
+  });
+  bentoRequestTick();
+}
+
+function bentoOnClick(e){
+  const card = e.target && e.target.closest ? e.target.closest(".magic-bento") : null;
+  if (!card || bentoMotionOff()) return;
+  const now = performance.now();
+  if (BENTO.touchRipple && BENTO.touchRipple.card === card && now - BENTO.touchRipple.ts < 4000) {
+    BENTO.touchRipple = null;
+    return;
+  }
+  const keyboard = e.detail === 0 && !e.clientX && !e.clientY;
+  bentoSpawnRipple(card, e.clientX, e.clientY, keyboard);
+}
+
+function bentoPauseForInput(){
+  BENTO.inputFocused = true;
+  clearTimeout(BENTO.idleTimer); BENTO.idleTimer = 0;
+  clearTimeout(BENTO.holdTimer); BENTO.holdTimer = 0;
+  BENTO.ambientReady = false;
+  BENTO.pointer = null;
+  bentoStopAmbient();
+  if (BENTO.active) bentoFadeActiveOut(BENTO.active, 300);
+  BENTO.cards.forEach(card => {
+    if (!card.isConnected) return;
+    const st = bentoState(card);
+    if (st.mode === "desktop") bentoFade(st, 0, 200, "out");
+  });
+  bentoClearTilt();
+  bentoRequestTick();
+}
+
+function bentoOnFocusIn(e){
+  if (BENTO.hidden) return;
+  if (bentoInputTarget(e.target)) bentoPauseForInput();
+}
+
+function bentoOnFocusOut(){
+  if (!BENTO.inputFocused) return;
+  clearTimeout(BENTO.focusTimer);
+  BENTO.focusTimer = setTimeout(() => {
+    BENTO.focusTimer = 0;
+    if (!BENTO.inputFocused || bentoActiveInput()) return;
+    BENTO.inputFocused = false;
+    if (BENTO.touchMode) bentoScheduleIdle();
+    bentoRequestTick();
+  }, 0);
+}
+
+function bentoOnVisibility(){
+  if (document.hidden) {
+    BENTO.hidden = true;
+    clearTimeout(BENTO.idleTimer); BENTO.idleTimer = 0;
+    clearTimeout(BENTO.holdTimer); BENTO.holdTimer = 0;
+    cancelAnimationFrame(BENTO.raf); BENTO.raf = 0; BENTO.lastTs = 0;
+    BENTO.pointer = null;
+    BENTO.active = null;
+    BENTO.ambientRunning = false;
+    BENTO.ambientReady = false;
+    BENTO.scrolling = false;
+    bentoClearTilt();
+    BENTO.cards.forEach(card => {
+      if (!card.isConnected) return;
+      const st = bentoState(card);
+      st.fade = null; st.op = 0; st.target = 0; st.mode = "none";
+      bentoApplyState(st);
+    });
+  } else {
+    BENTO.hidden = false;
+    BENTO.lastTs = 0;
+    if (BENTO.inputFocused && !bentoActiveInput()) BENTO.inputFocused = false;
+    if (BENTO.touchMode && !BENTO.inputFocused && !bentoMotionOff() && !BENTO.scrolling) {
+      BENTO.ambientReady = true;
+      bentoSyncAmbient();
+    }
+    bentoRequestTick();
+  }
+}
+
+function bentoOnMotionChange(){
+  if (bentoMotionOff()) {
+    BENTO.ambientReady = false;
+    BENTO.ambientRunning = false;
+    clearTimeout(BENTO.idleTimer); BENTO.idleTimer = 0;
+    BENTO.cards.forEach(card => {
+      if (!card.isConnected) return;
+      const st = bentoState(card);
+      if (st.mode === "ambient" || st.mode === "desktop") bentoFade(st, 0, 0, "linear");
+    });
+    bentoClearTilt();
+  } else if (BENTO.touchMode && !BENTO.inputFocused && !BENTO.pointer && !BENTO.active && !BENTO.scrolling && !BENTO.hidden) {
+    if (!BENTO.ambientReady) bentoScheduleIdle();
+  }
+  bentoRequestTick();
+}
+
+function bentoOnCoarseChange(){
+  if (bentoCoarse.matches) {
+    BENTO.touchMode = true;
+    if (!bentoMotionOff() && !BENTO.inputFocused && !BENTO.hidden && !BENTO.scrolling && !BENTO.pointer && !BENTO.active && !BENTO.ambientReady) {
+      BENTO.ambientReady = true;
+      bentoSyncAmbient();
+    }
+  }
+  bentoRequestTick();
+}
+
+function bentoTick(ts){
+  BENTO.raf = 0;
+  if (BENTO.hidden || document.hidden) { BENTO.lastTs = 0; return; }
+  const prev = BENTO.lastTs || ts;
+  let dt = ts - prev;
+  if (dt < 0) dt = 0;
+  if (dt > 120) dt = 120;
+  BENTO.lastTs = ts;
+  if (bentoMotionOff()) {
+    if (BENTO.ambientRunning) { BENTO.ambientRunning = false; BENTO.ambientReady = false; }
+    BENTO.cards.forEach(card => {
+      if (!card.isConnected) return;
+      const st = bentoState(card);
+      if (st.mode === "ambient") bentoFade(st, 0, 0, "linear");
+    });
+  }
+  if (BENTO.ambientRunning && BENTO.cards.size) BENTO.phase = (BENTO.phase + dt) % BENTO_T.ambientPeriod;
+  const now = performance.now();
+  let animating = false;
+  for (const card of Array.from(BENTO.cards)) {
+    if (!card.isConnected) { bentoRemoveCard(card); continue; }
+    const st = bentoState(card);
+    if (st.mode === "ambient" && BENTO.ambientRunning) {
+      bentoSetAmbientPosition(card, st);
+      animating = true;
+    }
+    if (st.fade) {
+      const f = st.fade;
+      const t = f.dur > 0 ? Math.min(1, Math.max(0, (now - f.start) / f.dur)) : 1;
+      st.op = t >= 1 ? f.to : f.from + (f.to - f.from) * bentoEase[f.ease](t);
+      if (t >= 1) { st.fade = null; bentoOnFadeDone(st); } else animating = true;
+    }
+    bentoApplyState(st);
+  }
+  if (!BENTO.ambientRunning && bentoShouldAmbient()) { bentoSyncAmbient(); animating = true; }
+  if ((animating || (BENTO.ambientRunning && BENTO.cards.size)) && !BENTO.hidden && !document.hidden) bentoRequestTick();
+  else if (!animating) BENTO.lastTs = 0;
+}
+
+const BENTO_CAPTURE = {passive:true, capture:true};
+const BENTO_PASSIVE = {passive:true};
+let bentoObs = null;
+if (typeof MutationObserver !== "undefined") {
+  bentoObs = new MutationObserver(bentoOnMotionChange);
+  bentoObs.observe(document.documentElement, {attributes:true, attributeFilter:["data-anim"]});
+}
+
+function bentoBindMedia(mq, fn){
+  if (!mq) return () => {};
+  if (mq.addEventListener) { mq.addEventListener("change", fn); return () => mq.removeEventListener("change", fn); }
+  if (mq.addListener) { mq.addListener(fn); return () => mq.removeListener(fn); }
+  return () => {};
+}
+const bentoUnbindReduce = bentoBindMedia(bentoReduce, bentoOnMotionChange);
+const bentoUnbindCoarse = bentoBindMedia(bentoCoarse, bentoOnCoarseChange);
+
+document.addEventListener("pointerdown", bentoOnPointerDown, BENTO_CAPTURE);
+document.addEventListener("pointermove", bentoOnPointerMove, BENTO_CAPTURE);
+document.addEventListener("pointerup", bentoOnPointerUp, BENTO_CAPTURE);
+document.addEventListener("pointercancel", bentoOnPointerCancel, BENTO_CAPTURE);
+document.addEventListener("click", bentoOnClick, BENTO_CAPTURE);
+document.addEventListener("pointerleave", bentoOnPointerLeave, BENTO_PASSIVE);
+document.documentElement.addEventListener("pointerleave", bentoOnPointerLeave, BENTO_PASSIVE);
+document.addEventListener("focusin", bentoOnFocusIn, BENTO_PASSIVE);
+document.addEventListener("focusout", bentoOnFocusOut, BENTO_PASSIVE);
+document.addEventListener("visibilitychange", bentoOnVisibility, BENTO_PASSIVE);
+window.addEventListener("scroll", bentoOnScroll, BENTO_PASSIVE);
+document.addEventListener("scroll", bentoOnScroll, BENTO_CAPTURE);
+window.addEventListener("pagehide", bentoCleanup, {passive:true, once:true});
+
+function bentoCleanup(){
+  if (bentoObs) { bentoObs.disconnect(); bentoObs = null; }
+  bentoUnbindReduce();
+  bentoUnbindCoarse();
+  cancelAnimationFrame(BENTO.raf); BENTO.raf = 0;
+  clearTimeout(BENTO.idleTimer); BENTO.idleTimer = 0;
+  clearTimeout(BENTO.holdTimer); BENTO.holdTimer = 0;
+  clearTimeout(BENTO.focusTimer); BENTO.focusTimer = 0;
+  BENTO.rippleTimers.forEach(t => clearTimeout(t));
+  BENTO.rippleTimers.clear();
+  document.removeEventListener("pointerdown", bentoOnPointerDown, BENTO_CAPTURE);
+  document.removeEventListener("pointermove", bentoOnPointerMove, BENTO_CAPTURE);
+  document.removeEventListener("pointerup", bentoOnPointerUp, BENTO_CAPTURE);
+  document.removeEventListener("pointercancel", bentoOnPointerCancel, BENTO_CAPTURE);
+  document.removeEventListener("click", bentoOnClick, BENTO_CAPTURE);
+  document.removeEventListener("pointerleave", bentoOnPointerLeave, BENTO_PASSIVE);
+  document.documentElement.removeEventListener("pointerleave", bentoOnPointerLeave, BENTO_PASSIVE);
+  document.removeEventListener("focusin", bentoOnFocusIn, BENTO_PASSIVE);
+  document.removeEventListener("focusout", bentoOnFocusOut, BENTO_PASSIVE);
+  document.removeEventListener("visibilitychange", bentoOnVisibility, BENTO_PASSIVE);
+  window.removeEventListener("scroll", bentoOnScroll, BENTO_PASSIVE);
+  document.removeEventListener("scroll", bentoOnScroll, BENTO_CAPTURE);
+  window.removeEventListener("pagehide", bentoCleanup, BENTO_PASSIVE);
+  bentoClearTilt();
+  BENTO.cards.forEach(card => {
+    const st = card.__bentoState;
+    if (st && st.leaveHandler) card.removeEventListener("pointerleave", st.leaveHandler);
+  });
+  BENTO.cards.clear();
+}
 

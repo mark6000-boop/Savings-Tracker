@@ -186,18 +186,27 @@ function renderLog(){
   if (f.plan !== "all" && !planNames.includes(f.plan)) planNames.push(f.plan);
   const ymOpts = [...new Set(TX.map(t => ymKey(t.ts)).concat(f.ym ? [f.ym] : []))].sort().reverse();
   const active = [f.who !== "all", f.type !== "all", f.plan !== "all", !!f.ym, !!f.q.trim(), minA != null || maxA != null].filter(Boolean).length;
+  const secActive = [f.plan !== "all", !!f.ym, minA != null && minA > 0, maxA != null].filter(Boolean).length;
   let html = `<div class="log-view">
     <div class="page-head"><div><h1>Logbook</h1><p>Every deposit, withdrawal, and move, newest first. Tap an entry for details, a reversal, or to delete it.</p></div></div>
     <div class="card log-filters">
-      <div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search notes or plans" value="${esc(f.q)}" aria-label="Search notes or plans"></div>
-      ${f.ym ? `<div class="chips" style="margin-top:10px"><button class="chip on" data-clearym="1">${ymLabel(f.ym)} ✕</button></div>` : ""}
-      <div class="filter-group"><span class="filter-label">Who</span><div class="chips">${[["all","All"], ...ppl().map(p => [p, nameOf(p)])].map(([k,l]) => `<button class="chip ${f.who===k?"on":""}" data-who="${k}">${esc(l)}</button>`).join("")}</div></div>
-      <div class="filter-group"><span class="filter-label">Type</span><div class="chips">${[["all","Any type"],["Deposit","Deposits"],["Withdrawal","Withdrawals"],["Transfer","Moves"]].map(([k,l]) => `<button class="chip ${f.type===k?"on":""}" data-type="${k}">${l}</button>`).join("")}</div></div>
-      <div class="log-filter-grid">
-        <div class="form-field"><label for="logPlan">Plan</label><span class="select-wrap"><select id="logPlan"><option value="all" ${f.plan === "all" ? "selected" : ""}>All plans</option>${planNames.map(n => `<option value="${esc(n)}" ${f.plan === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
-        <div class="form-field"><label for="logYm">Month</label><span class="select-wrap"><select id="logYm"><option value="" ${!f.ym ? "selected" : ""}>Any month</option>${ymOpts.map(k => `<option value="${k}" ${f.ym === k ? "selected" : ""}>${ymLabel(k)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
-        <div class="form-field"><label for="logMin">Min amount</label><input id="logMin" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.amtMin)}"></div>
-        <div class="form-field"><label for="logMax">Max amount</label><input id="logMax" inputmode="decimal" autocomplete="off" placeholder="Any" value="${esc(f.amtMax)}"></div>
+      <div class="log-filters-head">
+        <div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search notes or plans" value="${esc(f.q)}" aria-label="Search notes or plans"></div>
+        <button type="button" class="log-filter-toggle" id="logFiltersToggle" aria-expanded="${logFiltersOpen ? "true" : "false"}" aria-controls="logFilterPanel">Filters${secActive ? `<span class="log-filter-badge" aria-label="${secActive} active secondary filter${secActive === 1 ? "" : "s"}">${secActive}</span>` : ""}${ico("chev", "log-filter-chev")}</button>
+      </div>
+      <div class="log-quick-row">
+        <div class="filter-group"><span class="filter-label">Who</span><div class="chips" role="group" aria-label="Who">${[["all","All"], ...ppl().map(p => [p, nameOf(p)])].map(([k,l]) => `<button type="button" class="chip ${f.who===k?"on":""}" data-who="${k}" aria-pressed="${f.who===k ? "true" : "false"}">${esc(l)}</button>`).join("")}</div></div>
+        <span class="log-quick-divider" aria-hidden="true"></span>
+        <div class="filter-group"><span class="filter-label">Type</span><div class="chips" role="group" aria-label="Type">${[["all","Any type"],["Deposit","Deposits"],["Withdrawal","Withdrawals"],["Transfer","Moves"]].map(([k,l]) => `<button type="button" class="chip ${f.type===k?"on":""}" data-type="${k}" aria-pressed="${f.type===k ? "true" : "false"}">${l}</button>`).join("")}</div></div>
+      </div>
+      <div class="log-filter-drawer" id="logFilterPanel" ${logFiltersOpen ? "" : "hidden"}>
+        <div class="log-filter-grid">
+          <div class="form-field"><label for="logPlan">Plan</label><span class="select-wrap"><select id="logPlan"><option value="all" ${f.plan === "all" ? "selected" : ""}>All plans</option>${planNames.map(n => `<option value="${esc(n)}" ${f.plan === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
+          <div class="form-field"><label for="logYm">Month</label><span class="select-wrap"><select id="logYm"><option value="" ${!f.ym ? "selected" : ""}>Any month</option>${ymOpts.map(k => `<option value="${k}" ${f.ym === k ? "selected" : ""}>${ymLabel(k)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
+          <div class="form-field"><label for="logMin">Min amount</label><input id="logMin" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.amtMin)}"></div>
+          <div class="form-field"><label for="logMax">Max amount</label><input id="logMax" inputmode="decimal" autocomplete="off" placeholder="Any" value="${esc(f.amtMax)}"></div>
+        </div>
+        ${f.ym ? `<div class="log-filter-ym"><button type="button" class="chip on" data-clearym="1">${ymLabel(f.ym)} ✕</button></div>` : ""}
       </div>
       ${active ? `<div class="log-filter-foot"><button type="button" class="link" data-lclear="1">Clear all filters</button></div>` : ""}
     </div>

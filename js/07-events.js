@@ -67,6 +67,7 @@ document.addEventListener("click", async e => {
   const tp = t.closest("[data-tpl]"); if (tp) { REP.cfg = {...CFG0, ...REP.tpl[+tp.dataset.tpl].cfg}; REP.res = true; REP.drawer = false; renderReport(); closeRepDrawer(); return; }
   const td = t.closest("[data-tpldel]"); if (td) { REP.tpl.splice(+td.dataset.tpldel, 1); await put("kv", {k:"reports", v:REP.tpl}); return renderReport(); }
   const ym = t.closest("[data-ym]"); if (ym) { logFilter = {who:"all", type:"all", q:"", ym:ym.dataset.ym, plan:"all", amtMin:"", amtMax:""}; return setView("log"); }
+  if (t.closest("#logFiltersToggle") && view === "log") { logFiltersOpen = !logFiltersOpen; return renderLog(); }
   if (t.closest("[data-clearym]")) { logFilter.ym = ""; return renderLog(); }
   const who = t.closest("[data-who]"); if (who && view === "log") { logFilter.who = who.dataset.who; return renderLog(); }
   const ty = t.closest("[data-type]"); if (ty && view === "log") { logFilter.type = ty.dataset.type; return renderLog(); }
@@ -157,6 +158,7 @@ document.addEventListener("click", async e => {
       await clearStore("tx"); await clearStore("plans"); await clearStore("sec"); await clearStore("kv"); await clearStore("env"); await clearStore("rcpt"); ENV = [];
       S = {...DEFAULTS}; AUTH = {}; secTail = undefined; renderAdd.st = null; NOTIFS = {list:[], fired:{}, base:false}; REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build", drawer:false};
       logFilter = {who:"all", type:"all", q:"", ym:"", plan:"all", amtMin:"", amtMax:""};
+      logFiltersOpen = false;
       await loadAll(); await logSec("erased", "", "All data was erased"); applyTheme(); setView("home"); toast("All data erased");
     }
   }

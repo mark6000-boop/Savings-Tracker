@@ -41,6 +41,7 @@ let S = {...DEFAULTS};
 let TX = [], PLANS = [], SEC = [], AUTH = {p1:{}, p2:{}};
 let view = "home";
 let logFilter = {who:"all", type:"all", q:"", ym:"", plan:"all", amtMin:"", amtMax:""};
+let logFiltersOpen = false;
 const CFG0 = {title:"Savings report", period:"year", from:"", to:"", who:"all", type:"all", plans:[], min:"", max:"", q:"", group:"month", sort:"new", chart:true, totals:true, detail:false, seclog:false, cols:["date","person","type","plan","note","amount"]};
 let back = {v:"home", y:0};
 let ENV = [];
