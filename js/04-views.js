@@ -239,20 +239,6 @@ window.addEventListener("load", () => moveNavPill(true));
   const c = pagesEl(); if (!c) return;
   c.addEventListener("scroll", onPagesScroll, {passive: true});
   c.addEventListener("scrollend", () => { if (pageCommitT) settlePageFromScroll(); });
-
-  // Keyboard: left/right arrows switch pages unless typing, inside a dialog, or on a settings tab list.
-  window.addEventListener("keydown", e => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    if (document.querySelector(".sheet-bg.show, .rep-drawer-bg.show")) return;
-    const t = e.target;
-    if (t && t.closest && t.closest("input,textarea,select,[contenteditable='true'],.set-nav,#nav")) return;
-    if (!DECK_IDS.includes(view)) return;
-    const i = pageIndex(view) + (e.key === "ArrowRight" ? 1 : -1);
-    if (i < 0 || i >= DECK_IDS.length) return;
-    e.preventDefault();
-    setView(DECK_IDS[i]);
-  });
 })();
 initPageObserver();
 function render(){
