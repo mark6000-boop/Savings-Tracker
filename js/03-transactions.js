@@ -12,6 +12,7 @@ async function addTx({who, type, amount, cat, note, appr, wid}){
     ids.push(await put("tx", rec));
   }
   TX = sortTx(await getAll("tx"));
+  if (typeof invalidateOtherPages === "function") invalidateOtherPages("add");
   addTx.last = ids; return r2(parts.reduce((s, x) => s + x[1], 0));
 }
 
@@ -127,7 +128,8 @@ function renderAudit(tabs){
   const need = sum(L.flatMap(e => live(e).filter(l => l.rc !== "none").map(l => l.amount))), have = sum(L.flatMap(e => live(e).filter(l => l.rc === "have").map(l => l.amount)));
   const cats = {}; L.forEach(e => live(e).forEach(l => { cats[l.cat] = (cats[l.cat] || 0) + l.amount; }));
   const kv = (a, b) => `<div class="kv"><span class="muted">${a}</span><b>${b}</b></div>`;
-  $("#view").innerHTML = tabs + `<div class="card"><h2>Receipts audit</h2>
+  const body = pageBody("report"); if (!body) return;
+  body.innerHTML = tabs + `<div class="card"><h2>Receipts audit</h2>
     ${kv("Withdrawn through envelopes", money(sum(L.map(e => e.total))))}${kv("Spent", money(sum(L.map(envSpent))))}${kv("Returned", money(sum(L.map(envRets))))}${kv("Not accounted", money(sum(L.map(e => Math.max(0, envDiff(e))))))}
     ${kv("Receipt coverage", (need ? Math.round(have / need * 100) : 100) + "% of receipt-needed spending")}
     <div class="muted" id="chain" style="margin-top:10px">Checking log integrity…</div></div>
@@ -135,6 +137,7 @@ function renderAudit(tabs){
     <div class="chips" style="margin:0 0 12px">${[["all", "All"], ...Object.entries(ENV_LABEL)].map(([k, l]) => `<button class="chip ${audF === k ? "on" : ""}" data-af="${k}">${l}</button>`).join("")}</div>
     ${shown.map(e => `<div class="card env-audit-card" data-env="${e.uid}"><div class="top"><b>${money(e.total)} · ${esc(e.plan)}</b><span class="muted">${fmtDate(e.ts)}</span></div><div class="muted" style="margin-top:4px">${e.lines.filter(l => !l.void).length} line(s) · spent ${money(envSpent(e))} · returned ${money(envRets(e))}</div><div class="state">${ENV_LABEL[envState(e)]}</div></div>`).join("") || `<div class="card empty">Nothing matches.</div>`}
     <button class="btn alt noprint" id="audCsv">Export spending lines (CSV)</button>`;
+  pageRendered("report");
   chainStatus().then(showChain);
 }
 

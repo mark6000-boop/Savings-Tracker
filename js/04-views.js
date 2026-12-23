@@ -1,6 +1,13 @@
 "use strict";
 /* ---------- Views ---------- */
+const PAGE_IDS = ["home", "log", "add", "plans", "report", "more"];
+const pageEl = v => document.getElementById("page-" + v);
+const pageBody = v => { const pg = pageEl(v); return pg && pg.querySelector(".page-body"); };
+const pageSkeleton = v => { const pg = pageEl(v); return pg && pg.querySelector(".page-skeleton"); };
+const pageReady = {};
 let navPillReady = false, navRaf = 0;
+let pageCommitT = 0, pagePreview = "", warmToken = 0, warmIdle = 0, warmRaf = 0, warmT = 0, pagesBooted = false, renderingPage = "";
+const renderPending = new Set();
 function moveNavPill(instant){
   const nav = $("#nav"), pill = nav && nav.querySelector(".nav-pill"); if (!nav || !pill) return;
   const active = nav.querySelector("button.on");
@@ -14,29 +21,233 @@ function moveNavPill(instant){
   pill.style.transform = `translateX(${active.offsetLeft}px)`;
   if (noAnim) { void pill.offsetWidth; requestAnimationFrame(() => { pill.classList.remove("no-anim"); navPillReady = true; }); }
 }
-function setView(v){
+function syncUniquePageIds(v){
+  // Home and Settings both offer "save a copy"; only the visible page keeps the canonical id.
+  const homeBtn = pageEl("home") && pageEl("home").querySelector("[data-bak-copy]");
+  const moreBtn = pageEl("more") && pageEl("more").querySelector("[data-bak-copy]");
+  if (homeBtn) homeBtn.id = v === "home" ? "bakCopy" : "bakCopyHome";
+  if (moreBtn) moreBtn.id = v === "more" ? "bakCopy" : "bakCopyMore";
+}
+function updateNavUI(v){
+  document.querySelectorAll("#nav button").forEach(b => {
+    const on = b.dataset.v === v;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  moveNavPill(false);
+  const gb = document.querySelector(".gear[data-open]"); if (gb) gb.classList.toggle("open", v === "more");
+}
+function setPageCurrent(v){
+  const ae = document.activeElement, modalOpen = !!document.querySelector(".sheet-bg.show, .rep-drawer-bg.show");
+  PAGE_IDS.forEach(id => {
+    const el = pageEl(id); if (!el) return;
+    const on = id === v;
+    el.classList.toggle("active", on);
+    if (!on && ae && el.contains(ae) && !modalOpen && ae.blur) ae.blur();
+    el.inert = !on;
+    if (on) el.removeAttribute("aria-hidden"); else el.setAttribute("aria-hidden", "true");
+  });
+  syncUniquePageIds(v);
+}
+function showPageSkeleton(v){
+  const pg = pageEl(v), sk = pageSkeleton(v);
+  if (pg) pg.setAttribute("aria-busy", "true");
+  if (sk) sk.classList.remove("done");
+}
+function finishPageSkeleton(v){
+  const sk = pageSkeleton(v), pg = pageEl(v);
+  if (sk) sk.classList.add("done");
+  if (pg) pg.setAttribute("aria-busy", "false");
+}
+function pageRendered(v){
+  if (!PAGE_IDS.includes(v)) return;
+  pageReady[v] = true;
+  finishPageSkeleton(v);
+}
+function invalidatePage(v){
+  if (!PAGE_IDS.includes(v)) return;
+  pageReady[v] = false;
+  const body = pageBody(v);
+  if (body && body.firstChild) body.innerHTML = "";
+  showPageSkeleton(v);
+}
+function invalidateOtherPages(keep){
+  // Never blank the page the user is currently looking at; only its cached neighbours go stale.
+  for (const id of PAGE_IDS) if (id !== keep && id !== view) invalidatePage(id);
+}
+function renderPage(v){
+  const fn = ({home:renderHome, log:renderLog, add:renderAdd, plans:renderPlans, report:renderReport, more:renderMore})[v];
+  if (!fn) return;
+  showPageSkeleton(v);
+  renderingPage = v;
+  try { fn(); } finally { renderingPage = ""; }
+  pageRendered(v);
+  const pg = pageEl(v);
+  if (pg) { enhanceBento(pg); a11y(pg); }
+  syncUniquePageIds(view);
+}
+function ensurePage(v){
+  if (!PAGE_IDS.includes(v)) return;
+  if (!pageReady[v]) renderPage(v);
+}
+function cancelWarm(){
+  warmToken++;
+  if (warmIdle && window.cancelIdleCallback) { cancelIdleCallback(warmIdle); warmIdle = 0; }
+  if (warmRaf) { cancelAnimationFrame(warmRaf); warmRaf = 0; }
+  clearTimeout(warmT); warmT = 0;
+}
+function renderSoon(v){
+  if (!PAGE_IDS.includes(v) || pageReady[v] || renderPending.has(v)) return;
+  renderPending.add(v);
+  requestAnimationFrame(() => {
+    renderPending.delete(v);
+    if (!pageReady[v] && pageEl(v)) renderPage(v);
+  });
+}
+function schedulePrewarm(){
+  cancelWarm();
+  if (!pagesBooted) return;
+  const token = warmToken;
+  const i = PAGE_IDS.indexOf(view);
+  const queue = [PAGE_IDS[i - 1], PAGE_IDS[i + 1]].filter(v => v && !pageReady[v] && pageEl(v));
+  if (!queue.length) return;
+  const scheduleNext = () => {
+    if (window.requestIdleCallback) warmIdle = requestIdleCallback(step, {timeout: 650});
+    else if (window.requestAnimationFrame) warmRaf = requestAnimationFrame(step);
+    else warmT = setTimeout(step, 80);
+  };
+  const step = () => {
+    warmIdle = 0; warmRaf = 0; warmT = 0;
+    if (token !== warmToken || !pagesBooted) return;
+    const next = queue.shift();
+    if (next && next !== view && !pageReady[next] && pageEl(next)) renderPage(next);
+    if (queue.length) scheduleNext();
+  };
+  scheduleNext();
+}
+const pagesEl = () => document.getElementById("view");
+const pageIndex = v => Math.max(0, PAGE_IDS.indexOf(v));
+function visiblePageIndex(){
+  const c = pagesEl(); if (!c || !c.clientWidth) return pageIndex(view);
+  return Math.max(0, Math.min(PAGE_IDS.length - 1, Math.round(c.scrollLeft / c.clientWidth)));
+}
+function scrollToPage(v){
+  const c = pagesEl(); if (!c) return;
+  const target = pageIndex(v) * c.clientWidth;
+  if (Math.abs(c.scrollLeft - target) >= 1) c.scrollLeft = target;
+}
+function navToSwipePage(v, settled){
+  if (!PAGE_IDS.includes(v)) return;
+  if (v !== view) {
+    const prev = view;
+    if (v !== "report" && typeof closeRepDrawer === "function") closeRepDrawer({focus:false});
+    const resetMore = v === "more" && prev !== "more";
+    if (resetMore) { SET.tab = "overview"; SET.q = ""; SET.jump = true; }
+    view = v;
+    document.body.dataset.view = v;
+    updateNavUI(v);
+    setPageCurrent(v);
+    if (resetMore) renderPage(v); else ensurePage(v);
+    syncUniquePageIds(v);
+    if (typeof syncHeaderScroll === "function") syncHeaderScroll();
+    if (typeof wakePageScrollbar === "function") wakePageScrollbar(true);
+    schedulePrewarm();
+  } else if (settled) {
+    ensurePage(v);
+    syncUniquePageIds(v);
+  }
+}
+function settlePageFromScroll(){
+  clearTimeout(pageCommitT); pageCommitT = 0;
+  pagePreview = "";
+  const v = PAGE_IDS[visiblePageIndex()];
+  navToSwipePage(v, true);
+  updateNavUI(view);
+  if (v === view) alignPagesToActive();
+}
+function onPagesScroll(){
+  const v = PAGE_IDS[visiblePageIndex()];
+  if (pagesBooted && !pageReady[v]) renderSoon(v);
+  if (v !== view) {
+    // Preview the nav highlight while the page is moving; commit the active page once it settles.
+    if (pagePreview !== v) { pagePreview = v; updateNavUI(v); }
+  } else if (pagePreview) { pagePreview = ""; updateNavUI(view); }
+  clearTimeout(pageCommitT);
+  pageCommitT = setTimeout(settlePageFromScroll, 150);
+}
+function setView(v, opts = {}){
+  if (!PAGE_IDS.includes(v)) v = "home";
+  pagesBooted = true;
   const prev = view;
+  clearTimeout(pageCommitT); pageCommitT = 0; pagePreview = "";
   if (v !== "report" && typeof closeRepDrawer === "function") closeRepDrawer({focus:false});
   if (v === "more" && prev !== "more") { SET.tab = "overview"; SET.q = ""; SET.jump = true; }
   view = v;
   document.body.dataset.view = v;
-  document.querySelectorAll("#nav button").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  moveNavPill(false);
-  render();
-  const vw = $("#view"); vw.classList.remove("enter"); void vw.offsetWidth; vw.classList.add("enter"); setTimeout(() => vw.classList.remove("enter"), 900);
-  window.scrollTo(0, 0);
-  const gb = document.querySelector(".gear[data-open]"); if (gb) gb.classList.toggle("open", v === "more");
+  updateNavUI(v);
+  setPageCurrent(v);
+  renderPage(v);
+  scrollToPage(v);
+  const pg = pageEl(v), deck = pagesEl();
+  if (deck) {
+    deck.classList.remove("enter"); void deck.offsetWidth; deck.classList.add("enter");
+    clearTimeout(deck.enterT); deck.enterT = setTimeout(() => deck.classList.remove("enter"), 900);
+  }
+  if (pg) {
+    if (typeof opts.scrollTop === "number") pg.scrollTop = opts.scrollTop;
+    else if (!opts.keepScroll) pg.scrollTop = 0;
+    pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter");
+    clearTimeout(pg.enterT); pg.enterT = setTimeout(() => pg.classList.remove("enter"), 900);
+  }
+  syncUniquePageIds(v);
+  if (typeof syncHeaderScroll === "function") syncHeaderScroll();
+  if (typeof wakePageScrollbar === "function") wakePageScrollbar(true);
+  schedulePrewarm();
 }
-window.addEventListener("resize", () => { cancelAnimationFrame(navRaf); navRaf = requestAnimationFrame(() => moveNavPill(true)); });
+function alignPagesToActive(){
+  const c = pagesEl(); if (!c) return;
+  const target = pageIndex(view) * c.clientWidth;
+  if (Math.abs(c.scrollLeft - target) > 1) c.scrollLeft = target;
+}
+let pageObserver = null;
+function initPageObserver(){
+  const c = pagesEl();
+  if (!c || !window.IntersectionObserver || pageObserver) return;
+  pageObserver = new IntersectionObserver(entries => {
+    if (!pagesBooted) return;
+    const root = c.getBoundingClientRect();
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      const pg = en.target, v = pg.dataset.page;
+      if (!PAGE_IDS.includes(v)) continue;
+      if (pageReady[v]) { finishPageSkeleton(v); continue; }
+      const r = pg.getBoundingClientRect();
+      const visible = r.right > root.left + 1 && r.left < root.right - 1;
+      showPageSkeleton(v);
+      if (visible) renderSoon(v);
+      else if (Math.abs(PAGE_IDS.indexOf(v) - PAGE_IDS.indexOf(view)) === 1) schedulePrewarm();
+    }
+  }, {root: c, rootMargin: "0px 100% 0px 100%", threshold: 0});
+  PAGE_IDS.forEach(id => { const el = pageEl(id); if (el) pageObserver.observe(el); });
+}
+window.addEventListener("resize", () => { cancelAnimationFrame(navRaf); navRaf = requestAnimationFrame(() => { moveNavPill(true); alignPagesToActive(); }); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveNavPill(true));
 window.addEventListener("load", () => moveNavPill(true));
+(function(){
+  const c = pagesEl(); if (!c) return;
+  c.addEventListener("scroll", onPagesScroll, {passive: true});
+  c.addEventListener("scrollend", () => { if (pageCommitT) settlePageFromScroll(); });
+})();
+initPageObserver();
 function render(){
   hideSplitTip();
   $("#appTitle").textContent = S.title;
   $("#subtitle").textContent = people().map(nameOf).join(" & ");
-  ({home:renderHome, log:renderLog, add:renderAdd, plans:renderPlans, report:renderReport, more:renderMore})[view]();
-  enhanceBento($("#view"));
-  updateBell(); checkGoals().then(checkReceipts); pinSummary(); maybeBackup(); a11y($("#view"));
+  invalidateOtherPages(view);
+  renderPage(view);
+  updateBell(); checkGoals().then(checkReceipts); pinSummary(); maybeBackup();
+  if (typeof wakePageScrollbar === "function") wakePageScrollbar(true);
+  schedulePrewarm();
 }
 
 function txItem(t, clickable = true){
@@ -63,7 +274,7 @@ function burst(emoji, n = 8){
   for (let i = 0; i < n; i++) { const e = document.createElement("span"); e.className = "fx"; e.textContent = emoji; e.style.left = (12 + Math.random() * 72) + "vw"; e.style.top = (52 + Math.random() * 22) + "vh"; e.style.animationDelay = i * 60 + "ms"; document.body.appendChild(e); setTimeout(() => e.remove(), 1500 + i * 60); }
   navigator.vibrate && navigator.vibrate(30);
 }
-function renderHome(){ renderHome0(); countUp($("#view .hero .big"), net(TX)); }
+function renderHome(){ renderHome0(); countUp(pageEl("home").querySelector(".hero .big"), net(TX)); }
 function renderHome0(){
   const total = net(TX);
   const a = net(TX.filter(t => t.person === "p1"));
@@ -91,7 +302,8 @@ function renderHome0(){
   const since = TX.filter(t => t.ts > (S.lastExport || 0)).length;
   const pace = nxt ? paceText(nxt.p) : "";
   const pplN = ppl().length;
-  $("#view").innerHTML = `
+  const body = pageBody("home"); if (!body) return;
+  body.innerHTML = `
     <div class="home-view">
       <section class="card hero home-hero" aria-labelledby="homeTotalLabel">
         <div class="hero-top">
@@ -161,6 +373,7 @@ function renderHome0(){
         </div>
       </section>
     </div>`;
+  pageRendered("home");
 }
 
 function renderLog(){
@@ -225,7 +438,9 @@ function renderLog(){
   if (open) html += `</div>`;
   if (list.length > (f.max || 150)) html += `<button class="btn alt" id="logMore">Show more (${list.length - (f.max || 150)} left)</button>`;
   html += `</div>`;
-  $("#view").innerHTML = html;
+  const logBody = pageBody("log"); if (!logBody) return;
+  logBody.innerHTML = html;
+  pageRendered("log");
 }
 
 function addState(){ return renderAdd.st || (renderAdd.st = {who:"both", type:"Deposit", cat:"General"}); }
@@ -233,7 +448,8 @@ function renderAdd(){
   const st = addState();
   if (people().length < 2) st.who = people()[0]; else if (st.who !== "both" && !people().includes(st.who)) st.who = "both";
   if (!PLANS.some(p => p.name === st.cat && !p.closed)) st.cat = (PLANS.find(p => !p.closed) || PLANS[0] || {name:"General"}).name;
-  $("#view").innerHTML = `<div class="add-view">
+  const body = pageBody("add"); if (!body) return;
+  body.innerHTML = `<div class="add-view">
     <div class="page-head"><div><h1>Add entry</h1><p>Record a deposit, or start an approved withdrawal.</p></div></div>
     <div class="add-layout">
       <div class="card entry-form">
@@ -477,13 +693,13 @@ function renderAdd(){
       }
       const t0 = performance.now();
       const tot = await addTx({who:st.who, type:"Deposit", amount, cat, note}), ids = addTx.last;
-      await new Promise(res => setTimeout(res, Math.max(0, 420 - (performance.now() - t0))));
+      await new Promise(res => setTimeout(res, Math.max(0, 300 - (performance.now() - t0))));
       navigator.vibrate && navigator.vibrate(20);
       burst("🪙"); toast("Saved to " + cat);
       undoBar(`Saved ${money(tot)} to ${cat}`, async () => { for (const i of ids) await del("tx", i); TX = sortTx(await getAll("tx")); await logSec("undo", "", `Deposit of ${money(tot)} to ${cat} undone seconds after saving`); render(); toast("Undone"); });
       saveSetState("success");
       await new Promise(res => setTimeout(res, 1200));
-      setView("home");
+      if (view === "add") setView("home");
     } catch (e) {
       saveSetState("error", "Couldn't save");
     }
@@ -515,7 +731,8 @@ function planCard(p){
 }
 function renderPlans(){
   const list = [...PLANS.filter(p => !p.closed), ...PLANS.filter(p => p.closed)];
-  $("#view").innerHTML = `<div class="plans-view">
+  const body = pageBody("plans"); if (!body) return;
+  body.innerHTML = `<div class="plans-view">
     <div class="page-head">
       <div><h1>Savings plans</h1><p>Every deposit is saved into a plan. Each plan has its own goal you can change any time. Your main savings goal stays on Home. Tap a plan to edit it.</p></div>
       <div class="page-actions"><button class="btn alt" id="moveBtn">Move funds</button><button class="btn" id="newPlan">+ Add a plan</button></div>

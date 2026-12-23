@@ -7,21 +7,27 @@ async function fillBakList(){
     <div class="chips" style="margin:6px 0 0"><button class="chip" data-bkr="${x.id}">Restore</button><button class="chip" data-bkd="${x.id}">Download</button><button class="chip" data-bkx="${x.id}" aria-label="Delete">✕</button></div></div>`).join("") : `<div class="muted">No backups yet.</div>`;
 }
 function renderMore(){
+  const wasReady = !!pageReady.more;
   const side = $(".set-side"), mainEl = $(".set-main"), jump = SET.jump, keepSide = SET.keepSide;
-  const sy = side ? side.scrollTop : 0, my = mainEl ? mainEl.scrollTop : 0, wy = window.scrollY;
+  const morePg = pageEl("more");
+  const sy = side ? side.scrollTop : 0, my = mainEl ? mainEl.scrollTop : 0, wy = morePg ? morePg.scrollTop : 0;
   SET.jump = false; SET.keepSide = false;
-  renderMore0(); fillBakList(); a11y($("#view"));
+  renderMore0(); fillBakList(); a11y(pageEl("more"));
+  pageRendered("more");
+  if (wasReady && renderingPage !== "more") {
+    if (typeof invalidateOtherPages === "function") invalidateOtherPages("more");
+  }
   const ns = $(".set-side"), nm = $(".set-main");
   if (SET.focus) {
     const root = $(".settings-view"); let el = root && root.querySelector(SET.focus);
     if (!el || !el.offsetParent) el = root && (root.querySelector(".set-detail-bar .set-back") || root.querySelector("#set-tab-overview"));
     SET.focus = ""; if (el && el.focus) { try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); } }
   }
-  if (jump) { if (nm) nm.scrollTop = 0; if (ns) ns.scrollTop = keepSide ? sy : 0; window.scrollTo(0, 0); }
+  if (jump) { if (nm) nm.scrollTop = 0; if (ns) ns.scrollTop = keepSide ? sy : 0; if (morePg) morePg.scrollTop = 0; }
   else {
     if (ns) ns.scrollTop = sy;
     if (nm) nm.scrollTop = my;
-    if (Math.abs(window.scrollY - wy) > 1) window.scrollTo(0, wy);
+    if (morePg && Math.abs(morePg.scrollTop - wy) > 1) morePg.scrollTop = wy;
   }
 }
 function setHit(q, hay){ const s = String(hay || "").toLowerCase(); return String(q || "").trim().toLowerCase().split(/\s+/).every(w => s.includes(w)); }
@@ -157,7 +163,8 @@ function renderMore0(){
     return `<button type="button" class="card set-quick" data-set-go="${id}" data-search="${searchOf(s)} ${esc(m.title + " " + m.desc)}"><span class="set-quick-ico">${ico(m.icon)}</span><b>${esc(m.title)}</b><span class="set-quick-desc">${esc(m.desc)}</span><em>Open ${ico("chev")}</em></button>`;
   }).join("");
   const moreRows = SET_SECS.filter(s => !quickIds.includes(s.id)).map(s => `<button type="button" class="set-row" data-set-go="${s.id}" data-search="${searchOf(s)}"><span class="set-nav-ico">${ico(s.icon)}</span><span class="set-row-txt"><b>${esc(s.label)}</b><small>${esc(s.sub)}</small></span>${ico("chev")}</button>`).join("");
-  $("#view").innerHTML = `<div class="settings-view" data-tab="${esc(SET.tab)}" data-detail="${detail ? 1 : 0}">
+  const body = pageBody("more"); if (!body) return;
+  body.innerHTML = `<div class="settings-view" data-tab="${esc(SET.tab)}" data-detail="${detail ? 1 : 0}">
     <div class="set-shell">
       <aside class="set-side" aria-label="Settings navigation">
         <div class="set-overview-block">

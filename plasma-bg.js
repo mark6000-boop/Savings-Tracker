@@ -166,7 +166,7 @@
 
     var time = 8.0;
     var mouse = {x: 0.5, y: 0.5}, target = {x: 0.5, y: 0.5};
-    var raf = 0, last = 0, running = false, rzRaf = 0;
+    var raf = 0, last = 0, running = false, rzRaf = 0, deckPaused = false, deckT = 0;
 
     var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
@@ -194,6 +194,7 @@
 
     function frame(now) {
       raf = 0;
+      if (deckPaused) { running = false; return; }
       var m = mode();
       if (m !== "full" && m !== "calm") { running = false; if (m === "still") render(0); return; }
       var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
@@ -203,6 +204,7 @@
     }
 
     function sync() {
+      if (deckPaused) { if (raf) { window.cancelAnimationFrame(raf); raf = 0; } running = false; return; }
       var m = mode();
       if (m === "full" || m === "calm") {
         if (!raf && gl && !gl.isContextLost()) {
@@ -234,6 +236,12 @@
     }, {passive: true});
 
     document.addEventListener("visibilitychange", sync);
+    var deck = document.getElementById("view");
+    if (deck) deck.addEventListener("scroll", function () {
+      if (!deckPaused) { deckPaused = true; if (raf) { window.cancelAnimationFrame(raf); raf = 0; } running = false; }
+      clearTimeout(deckT);
+      deckT = setTimeout(function () { deckPaused = false; sync(); }, 200);
+    }, {passive: true});
     if (window.MutationObserver) {
       new MutationObserver(sync).observe(document.documentElement, {attributes: true, attributeFilter: ["data-anim"]});
     }

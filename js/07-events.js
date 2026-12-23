@@ -7,8 +7,8 @@ document.addEventListener("click", async e => {
   if (t.closest("#repDrawerClose")) return closeRepDrawer();
   const op = t.closest("[data-open]");
   if (op) {
-    if (view === "more") { const y = back.y; setView(back.v); return window.scrollTo(0, y); }
-    back = {v:view, y:window.scrollY}; return setView(op.dataset.open);
+    if (view === "more") { const b = back; return setView(b.v, {scrollTop:b.y}); }
+    back = {v:view, y:(pageEl(view) || {}).scrollTop || 0}; return setView(op.dataset.open);
   }
   const go = t.closest("[data-go]"); if (go) return setView(go.dataset.go);
   const sact = t.closest("[data-set-act]");
@@ -118,7 +118,7 @@ document.addEventListener("click", async e => {
     case "goAud": REP.tab = "aud"; return setView("report");
     case "scAdd": { const n = $("#scName").value.trim(); if (!n || S.spend.some(x => x.n.toLowerCase() === n.toLowerCase())) return toast("Enter a new category name"); S.spend = [...S.spend, {n, r:true}]; await saveSettings(); return renderMore(); }
     case "imCsv": return $("#fileCsv").click();
-    case "repGo": REP.cfg = repCfg(); REP.res = true; REP.drawer = false; renderReport(); window.scrollTo(0, 0); closeRepDrawer(); return;
+    case "repGo": REP.cfg = repCfg(); REP.res = true; REP.drawer = false; renderReport(); { const rp = pageEl("report"); if (rp) rp.scrollTop = 0; } closeRepDrawer(); return;
     case "repReset": {
       const d = $("#repDrawer"); if (!d) return;
       const c = {...CFG0};
@@ -196,25 +196,32 @@ window.addEventListener("keydown", e => {
   if (e.key === "Escape") closeSheet();
 });
 
-/* ---------- Sticky header: frosted glass only once the page is scrolled ---------- */
+/* ---------- Sticky header: frosted glass once the active page is scrolled ---------- */
+function syncHeaderScroll(){
+  const h = document.querySelector("header.top"); if (!h) return;
+  const pg = document.querySelector(".page.active");
+  h.classList.toggle("scrolled", !!(pg && pg.scrollTop > 4));
+}
 (function(){
   const h = document.querySelector("header.top"); if (!h) return;
   let raf = 0;
-  const sync = () => { raf = 0; h.classList.toggle("scrolled", (window.scrollY || document.documentElement.scrollTop || 0) > 4); };
-  const onScroll = () => { if (!raf) raf = requestAnimationFrame(sync); };
-  window.addEventListener("scroll", onScroll, { passive: true });
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; syncHeaderScroll(); }); };
+  PAGE_IDS.forEach(id => { const pg = pageEl(id); if (pg) pg.addEventListener("scroll", onScroll, { passive: true }); });
   window.addEventListener("resize", onScroll, { passive: true });
   window.addEventListener("pageshow", onScroll);
-  sync();
+  syncHeaderScroll();
 })();
 
 /* ---------- Floating page scrollbar (overlay, takes no layout space) ---------- */
 (function(){
   const sb = $("#sb"), th = sb.firstElementChild;
   let hideT = 0, drag = null;
+  const activePage = () => document.querySelector(".page.active");
   const metrics = () => {
-    const de = document.documentElement, vh = window.innerHeight, sh = Math.max(de.scrollHeight, document.body.scrollHeight), max = sh - vh;
-    return { vh, sh, max, y: window.scrollY || de.scrollTop || 0 };
+    const pg = activePage();
+    if (!pg) return { vh: 1, sh: 1, max: 0, y: 0, pg: null };
+    const vh = pg.clientHeight, sh = Math.max(pg.scrollHeight, vh), max = sh - vh;
+    return { vh, sh, max, y: pg.scrollTop || 0, pg };
   };
   const paint = () => {
     if (drag) return;
@@ -230,17 +237,21 @@ window.addEventListener("keydown", e => {
     clearTimeout(hideT);
     hideT = setTimeout(() => { if (!drag && !sb.matches(":hover")) sb.classList.remove("on"); }, 1100);
   };
-  window.addEventListener("scroll", wake, { passive: true });
+  window.wakePageScrollbar = wake;
+  PAGE_IDS.forEach(id => { const pg = pageEl(id); if (pg) pg.addEventListener("scroll", wake, { passive: true }); });
   window.addEventListener("resize", wake, { passive: true });
   window.addEventListener("load", wake);
-  new ResizeObserver(() => { if (sb.classList.contains("on")) paint(); }).observe(document.body);
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { if (sb.classList.contains("on")) paint(); });
+    PAGE_IDS.forEach(id => { const pg = pageEl(id); if (pg) ro.observe(pg); });
+  }
   document.addEventListener("mousemove", e => { if (e.clientX >= window.innerWidth - 18) wake(); }, { passive: true });
   sb.addEventListener("mouseenter", wake);
   sb.addEventListener("mouseleave", () => { if (drag) return; clearTimeout(hideT); hideT = setTimeout(() => sb.classList.remove("on"), 600); });
   th.addEventListener("pointerdown", e => {
     if (e.pointerType === "touch" || e.button) return;
     const m = metrics(); if (m.max < 2) return;
-    drag = { id: e.pointerId, startY: e.clientY, startTop: parseFloat(th.style.top) || 0 };
+    drag = { id: e.pointerId, startY: e.clientY, startTop: parseFloat(th.style.top) || 0, pg: m.pg };
     try { th.setPointerCapture(e.pointerId); } catch {}
     sb.classList.add("drag", "on"); clearTimeout(hideT); paint();
     e.preventDefault();
@@ -250,7 +261,7 @@ window.addEventListener("keydown", e => {
     const m = metrics(), h = th.offsetHeight, track = Math.max(1, m.vh - h);
     const top = Math.max(0, Math.min(track, drag.startTop + e.clientY - drag.startY));
     th.style.top = top + "px";
-    window.scrollTo(0, top / track * m.max);
+    if (drag.pg) drag.pg.scrollTop = top / track * m.max;
   });
   const end = e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -270,7 +281,8 @@ window.addEventListener("keydown", e => {
     await loadAll();
     if (navigator.storage?.persist) navigator.storage.persist();
   } catch (err) {
-    $("#view").innerHTML = `<div class="card"><h2>Storage unavailable</h2>This browser blocked local storage, so entries could not be saved. Open the app in Chrome, not in a private tab or an in-app viewer.</div>`;
+    pageBody("home").innerHTML = `<div class="card"><h2>Storage unavailable</h2>This browser blocked local storage, so entries could not be saved. Open the app in Chrome, not in a private tab or an in-app viewer.</div>`;
+    if (typeof pageRendered === "function") pageRendered("home");
     return;
   }
   applyTheme();

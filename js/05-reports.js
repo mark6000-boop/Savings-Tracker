@@ -81,7 +81,7 @@ function repHtml(m){
     <div class="hero-sub">net · ${m.data.length} entr${m.data.length === 1 ? "y" : "ies"}<br>${esc(sub)}</div></div>
     <div class="card"><h2>Summary</h2>${kv("Opening balance", money(m.opening))}${kv("Deposits", "+" + money(m.d), "dep")}${m.retd ? kv("Returned from withdrawals", money(m.retd)) : ""}${kv("Withdrawals", "−" + money(m.w), "wd")}${m.tin || m.tout ? kv("Moved between plans (in / out)", "+" + money(m.tin) + " / −" + money(m.tout)) : ""}${kv("Net movement", money(m.net))}${kv("Closing balance", money(m.closing))}</div>`;
   if (c.who === "all") h += `<div class="mini-row">${ppl().map(p => { const l = m.data.filter(t => t.person === p);
-    return `<div class="mini"><div class="nm" style="color:${colorOf(p)}">${avOf(p)} ${esc(nameOf(p))}</div><div class="v">${money(net(l))}</div><div class="muted"><span class="dep">+${nf.format(sumBy(l, "Deposit"))}</span> · <span class="wd">−${nf.format(sumBy(l, "Withdrawal"))}</span></div></div>`; }).join("")}</div>`;
+    return `<div class="rmini"><div class="nm" style="color:${colorOf(p)}">${avOf(p)} ${esc(nameOf(p))}</div><div class="v">${money(net(l))}</div><div class="muted"><span class="dep">+${nf.format(sumBy(l, "Deposit"))}</span> · <span class="wd">−${nf.format(sumBy(l, "Withdrawal"))}</span></div></div>`; }).join("")}</div>`;
   if (m.groups.length) {
     const G = m.groups, V = G.slice(-24), mx = Math.max(1, ...V.map(g => Math.max(g.d, g.w)));
     if (c.chart) h += `<div class="card"><h2>By ${GROUPS[c.group].toLowerCase()}</h2><div class="chart-scroll"><div class="dbar" style="min-width:${V.length * 26}px">${V.map(g => `<div class="dc"><i class="d" style="height:${g.d / mx * 100}%"></i><i class="w" style="height:${g.w / mx * 100}%"></i></div>`).join("")}</div>
@@ -224,15 +224,18 @@ function renderReport(){
   if (REP.tab === "sec") {
     closeRepDrawer({focus:false});
     const secs = REP.secMore ? SEC : SEC.slice(0, 12);
-    $("#view").innerHTML = top + `<div class="card" id="secLogCard"><h2>Password and security log</h2><div class="status-line"><span>Log integrity</span><span id="chain" class="muted">Checking log integrity…</span></div>
+    const secBody = pageBody("report"); if (!secBody) return;
+    secBody.innerHTML = top + `<div class="card" id="secLogCard"><h2>Password and security log</h2><div class="status-line"><span>Log integrity</span><span id="chain" class="muted">Checking log integrity…</span></div>
       ${SEC.length ? secs.map(secRow).join("") : `<div class="empty">Nothing recorded yet.</div>`}
       ${SEC.length > 12 ? `<button class="btn alt sm" id="secMore">${REP.secMore ? "Show fewer" : "Show all " + SEC.length + " events"}</button>` : ""}</div>`;
+    pageRendered("report");
     chainStatus().then(showChain);
     return;
   }
   const m = repModel(c); REP.last = m;
   const open = !!REP.drawer;
-  $("#view").innerHTML = top + `<div class="card noprint rb-card"><button type="button" class="rb-trigger" id="repSettingsBtn" aria-haspopup="dialog" aria-controls="repDrawer" aria-expanded="${open ? "true" : "false"}"><span class="rb-title">Report settings</span><span class="rb-meta"><span class="muted" id="repSummary">${esc(repSummaryLabel(c))}</span>${ico("chev", "rb-chev")}</span></button></div>` + repHtml(m) + `<div class="row noprint"><button class="btn alt" id="repCsv">Export CSV</button><button class="btn alt" id="repPrint">Print / PDF</button></div>`;
+  const reportBody = pageBody("report"); if (!reportBody) return;
+  reportBody.innerHTML = top + `<div class="card noprint rb-card"><button type="button" class="rb-trigger" id="repSettingsBtn" aria-haspopup="dialog" aria-controls="repDrawer" aria-expanded="${open ? "true" : "false"}"><span class="rb-title">Report settings</span><span class="rb-meta"><span class="muted" id="repSummary">${esc(repSummaryLabel(c))}</span>${ico("chev", "rb-chev")}</span></button></div>` + repHtml(m) + `<div class="row noprint"><button class="btn alt" id="repCsv">Export CSV</button><button class="btn alt" id="repPrint">Print / PDF</button></div>`;
   mountRepDrawer();
   const bg = $("#repDrawerBg");
   if (open) {
@@ -242,5 +245,6 @@ function renderReport(){
     if (bg) bg.classList.remove("show");
     document.documentElement.classList.remove("rep-drawer-lock");
   }
+  pageRendered("report");
 }
 
