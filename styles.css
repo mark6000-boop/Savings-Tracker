@@ -414,16 +414,53 @@ input.pin{text-align:center;font-size:23px;letter-spacing:5px;font-weight:700}
 .report-view{max-width:none}
 .seg.rep-tabs{margin-bottom:18px}
 .report-view .hero .big{font-size:clamp(40px,8vw,58px)}
-details.rb{border:0}
-details.rb>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;list-style:none;cursor:pointer}
-details.rb>summary::-webkit-details-marker{display:none}
-.rb-title{font:600 21px/1.25 var(--font-display);letter-spacing:-.015em;color:var(--ink)}
+.card.rb-card{padding:0}
+.rb-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:18px;border:0;border-radius:inherit;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--font);transition:color .15s}
+.rb-trigger:hover .rb-title{color:var(--accent)}
+.rb-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rb-title{font:600 21px/1.25 var(--font-display);letter-spacing:-.015em;color:var(--ink);transition:color .15s}
 .rb-meta{display:inline-flex;align-items:center;gap:10px;min-width:0}
-.rb-meta .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
-.rb-chev{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none;margin:0 3px 4px 0}
-details.rb[open] .rb-chev{transform:rotate(-135deg);margin-bottom:-2px}
-.rb-body{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
-.rb-body .chips{margin-top:0}
+.rb-meta .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+.rb-chev{flex:none;width:18px;height:18px;color:var(--muted);transform:rotate(-90deg);transition:transform .2s ease,color .2s ease}
+.rb-trigger[aria-expanded="true"] .rb-chev{color:var(--accent)}
+/* Report settings drawer: bottom sheet on mobile, right-side slide-over on tablet/desktop */
+.rep-drawer-bg{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(6,0,16,.64);-webkit-backdrop-filter:blur(4px) saturate(120%);backdrop-filter:blur(4px) saturate(120%)}
+.rep-drawer-bg.show{display:flex;animation:repBgIn .22s ease both}
+.rep-drawer{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92dvh;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,color-mix(in srgb,var(--card) 96%,transparent)),color-mix(in srgb,var(--card) 97%,transparent) 160px);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge-hi),0 -14px 42px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);overflow:hidden;animation:repSheetIn .34s cubic-bezier(.22,1,.36,1) both}
+.rep-drawer-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.rep-drawer-kicker{display:block;margin-bottom:4px;font:650 11px/1.3 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rep-drawer-head h2{margin:0;font:600 24px/1.15 var(--font-display);letter-spacing:-.02em;color:var(--ink)}
+.rep-drawer-close{flex:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card-2);color:var(--ink);font:600 16px/1 var(--font);cursor:pointer;transition:border-color .15s,background-color .15s,color .15s}
+.rep-drawer-close:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--card);color:var(--accent)}
+.rep-drawer-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 20px 22px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 42%,transparent) transparent}
+.rep-drawer-body::-webkit-scrollbar{width:6px}
+.rep-drawer-body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 42%,transparent);border-radius:99px}
+.rep-drawer-body::-webkit-scrollbar-track{background:transparent}
+.rep-drawer-body .form-field{margin-top:16px}
+.rep-drawer-body .form-grid{margin-top:16px}
+.rep-drawer-body .form-grid label{margin-top:0}
+.rep-drawer-body .chips{margin-top:0}
+.rep-drawer-body input,.rep-drawer-body select{min-height:46px}
+.rep-tpl-field{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.rep-drawer-foot{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);box-shadow:0 -10px 24px rgba(0,0,0,.18)}
+.rep-foot-tpl{display:flex;gap:8px;align-items:stretch}
+.rep-foot-tpl input{flex:1;min-width:0;min-height:44px;padding:10px 12px;font-size:14px}
+.rep-foot-tpl .btn{flex:none;width:auto;min-height:44px;margin:0;padding:10px 14px;font-size:14px}
+.rep-foot-actions{display:flex;gap:10px}
+.rep-foot-actions .btn{flex:1;min-height:48px;margin:0}
+html.rep-drawer-lock,html.rep-drawer-lock body{overflow:hidden}
+html.rep-drawer-lock #sb{display:none}
+@keyframes repBgIn{from{opacity:0}to{opacity:1}}
+@keyframes repSheetIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes repDrawerIn{from{transform:translateX(100%)}to{transform:none}}
+@media (min-width:768px){
+  .rep-drawer-bg{align-items:stretch;justify-content:flex-end}
+  .rep-drawer{width:clamp(420px,36vw,500px);max-width:none;height:100dvh;max-height:100dvh;border-radius:0;border-top:0;border-right:0;border-bottom:0;border-left:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));box-shadow:-22px 0 54px rgba(0,0,0,.5),-1px 0 0 color-mix(in srgb,var(--accent) 20%,transparent);animation:repDrawerIn .34s cubic-bezier(.22,1,.36,1) both}
+  .rep-drawer-head{padding:22px 24px 16px}
+  .rep-drawer-body{padding:18px 24px 26px}
+  .rep-drawer-foot{padding:14px 24px 18px}
+  .rb-chev{transform:none}
+}
 .mini-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
 .chart-scroll{overflow-x:auto;padding-bottom:4px}
 .dbar{display:flex;align-items:flex-end;gap:8px;height:140px;padding:8px 2px 0;border-bottom:1px solid var(--line)}
@@ -715,7 +752,6 @@ td.nt{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .kv:last-child{border-bottom:0;padding-bottom:0}
 .kv>span:first-child{color:var(--muted);font-size:13.5px}
 .kv b{text-align:right;font-weight:650;overflow-wrap:anywhere}
-details.rb{width:100%}
 
 /* Plasma background: page wrappers are transparent so the fixed canvas shows through.
    Text that sits directly on the plasma (outside cards) always uses light ink. */

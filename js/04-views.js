@@ -16,6 +16,7 @@ function moveNavPill(instant){
 }
 function setView(v){
   const prev = view;
+  if (v !== "report" && typeof closeRepDrawer === "function") closeRepDrawer({focus:false});
   if (v === "more" && prev !== "more") { SET.tab = "overview"; SET.q = ""; SET.jump = true; }
   view = v;
   document.body.dataset.view = v;

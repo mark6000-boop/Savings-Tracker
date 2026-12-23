@@ -3,6 +3,8 @@
 document.addEventListener("click", async e => {
   const t = e.target;
   const nav = t.closest("#nav button"); if (nav) return setView(nav.dataset.v);
+  if (t.closest("#repSettingsBtn")) { if (REP.drawer) return closeRepDrawer(); return openRepDrawer(); }
+  if (t.closest("#repDrawerClose")) return closeRepDrawer();
   const op = t.closest("[data-open]");
   if (op) {
     if (view === "more") { const y = back.y; setView(back.v); return window.scrollTo(0, y); }
@@ -60,9 +62,9 @@ document.addEventListener("click", async e => {
   const af = t.closest("[data-af]"); if (af) { audF = af.dataset.af; return renderReport(); }
   const sr = t.closest("[data-scr]"); if (sr) { S.spend = S.spend.map((x, j) => j === +sr.dataset.scr ? {...x, r:!x.r} : x); await saveSettings(); return renderMore(); }
   const sd = t.closest("[data-scd]"); if (sd) { S.spend = S.spend.filter((x, j) => j !== +sd.dataset.scd); await saveSettings(); return renderMore(); }
-  const tg = t.closest("[data-tg]"); if (tg) return tg.classList.toggle("on");
+  const tg = t.closest("[data-tg]"); if (tg) { tg.classList.toggle("on"); repSyncSummary(); return; }
   const rtab = t.closest("[data-reptab]"); if (rtab) { REP.tab = rtab.dataset.reptab; return renderReport(); }
-  const tp = t.closest("[data-tpl]"); if (tp) { REP.cfg = {...CFG0, ...REP.tpl[+tp.dataset.tpl].cfg}; REP.res = true; return renderReport(); }
+  const tp = t.closest("[data-tpl]"); if (tp) { REP.cfg = {...CFG0, ...REP.tpl[+tp.dataset.tpl].cfg}; REP.res = true; REP.drawer = false; renderReport(); closeRepDrawer(); return; }
   const td = t.closest("[data-tpldel]"); if (td) { REP.tpl.splice(+td.dataset.tpldel, 1); await put("kv", {k:"reports", v:REP.tpl}); return renderReport(); }
   const ym = t.closest("[data-ym]"); if (ym) { logFilter = {who:"all", type:"all", q:"", ym:ym.dataset.ym, plan:"all", amtMin:"", amtMax:""}; return setView("log"); }
   if (t.closest("[data-clearym]")) { logFilter.ym = ""; return renderLog(); }
@@ -115,14 +117,26 @@ document.addEventListener("click", async e => {
     case "goAud": REP.tab = "aud"; return setView("report");
     case "scAdd": { const n = $("#scName").value.trim(); if (!n || S.spend.some(x => x.n.toLowerCase() === n.toLowerCase())) return toast("Enter a new category name"); S.spend = [...S.spend, {n, r:true}]; await saveSettings(); return renderMore(); }
     case "imCsv": return $("#fileCsv").click();
-    case "repGo": REP.cfg = repCfg(); REP.res = true; renderReport(); return window.scrollTo(0, 0);
+    case "repGo": REP.cfg = repCfg(); REP.res = true; REP.drawer = false; renderReport(); window.scrollTo(0, 0); closeRepDrawer(); return;
+    case "repReset": {
+      const d = $("#repDrawer"); if (!d) return;
+      const c = {...CFG0};
+      [["rTitle", c.title], ["rPeriod", c.period], ["rGroup", c.group], ["rFrom", c.from], ["rTo", c.to], ["rWho", c.who], ["rType", c.type], ["rMin", c.min], ["rMax", c.max], ["rSort", c.sort], ["rQ", c.q]].forEach(([id, v]) => { const el = d.querySelector("#" + id); if (el) el.value = v; });
+      const custom = d.querySelector("#rCustom"); if (custom) custom.style.display = c.period === "custom" ? "" : "none";
+      d.querySelectorAll("[data-tg]").forEach(b => {
+        const key = b.dataset.tg, i = key.indexOf(":"), p = key.slice(0, i), v = key.slice(i + 1);
+        b.classList.toggle("on", p === "plan" ? c.plans.includes(v) : p === "opt" ? !!c[v] : p === "col" ? c.cols.includes(v) : false);
+      });
+      const tn = d.querySelector("#tplName"); if (tn) tn.value = "";
+      repSyncSummary(); return toast("Settings reset");
+    }
     case "repCsv": return repCsv(REP.last);
     case "repPrint": return window.print();
     case "tplSave": {
       const n = $("#tplName").value.trim(); if (!n) return toast("Name the template first");
       const cfg = repCfg(), i = REP.tpl.findIndex(x => x.name.toLowerCase() === n.toLowerCase());
       if (i >= 0) REP.tpl[i] = {name:n, cfg}; else REP.tpl.push({name:n, cfg});
-      REP.cfg = cfg; await put("kv", {k:"reports", v:REP.tpl}); renderReport(); return toast("Template saved");
+      REP.cfg = cfg; await put("kv", {k:"reports", v:REP.tpl}); const tn = $("#tplName"); if (tn) tn.value = ""; renderReport(); return toast("Template saved");
     }
     case "imJson": return $("#fileIn").click();
     case "secMore": REP.secMore = !REP.secMore; return renderReport();
@@ -141,7 +155,7 @@ document.addEventListener("click", async e => {
       if (!appr) return toast("Cancelled");
       await takeSnapshot("before erase");
       await clearStore("tx"); await clearStore("plans"); await clearStore("sec"); await clearStore("kv"); await clearStore("env"); await clearStore("rcpt"); ENV = [];
-      S = {...DEFAULTS}; AUTH = {}; secTail = undefined; renderAdd.st = null; NOTIFS = {list:[], fired:{}, base:false}; REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build"};
+      S = {...DEFAULTS}; AUTH = {}; secTail = undefined; renderAdd.st = null; NOTIFS = {list:[], fired:{}, base:false}; REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build", drawer:false};
       logFilter = {who:"all", type:"all", q:"", ym:"", plan:"all", amtMin:"", amtMax:""};
       await loadAll(); await logSec("erased", "", "All data was erased"); applyTheme(); setView("home"); toast("All data erased");
     }
@@ -166,14 +180,19 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("change", async e => { if (e.target.dataset.pcol) { S.pc = {...S.pc, [e.target.dataset.pcol]:e.target.value}; await saveSettings(); applyTheme(); return; }
   if (e.target.id === "rcDays") { S.rcDays = Math.max(1, parseInt(e.target.value) || 3); await saveSettings(); }
-  if (e.target.id === "rPeriod") $("#rCustom").style.display = e.target.value === "custom" ? "" : "none";
+  if (e.target.id === "rPeriod") { $("#rCustom").style.display = e.target.value === "custom" ? "" : "none"; repSyncSummary(); }
+  else if (["rGroup", "rFrom", "rTo"].includes(e.target.id)) repSyncSummary();
   if (view === "log" && e.target.id === "logPlan") { logFilter.plan = e.target.value; return renderLog(); }
   if (view === "log" && e.target.id === "logYm") { logFilter.ym = e.target.value; return renderLog(); }
   if (view === "log" && e.target.id === "logMin") { logFilter.amtMin = e.target.value.trim(); return renderLog(); }
   if (view === "log" && e.target.id === "logMax") { logFilter.amtMax = e.target.value.trim(); return renderLog(); } });
 $("#fileCsv").addEventListener("change", e => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ""; });
 $("#fileIn").addEventListener("change", e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ""; });
-window.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && REP.drawer) { e.preventDefault(); closeRepDrawer(); return; }
+  if (e.key === "Tab" && REP.drawer) { trapRepDrawerFocus(e); return; }
+  if (e.key === "Escape") closeSheet();
+});
 
 /* ---------- Sticky header: frosted glass only once the page is scrolled ---------- */
 (function(){

@@ -46,7 +46,7 @@ let back = {v:"home", y:0};
 let ENV = [];
 let audF = "all";
 let NOTIFS = {list:[], fired:{}, base:false};
-let REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build"};
+let REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build", drawer:false};
 let SET = {tab:"overview", q:"", jump:false, keepSide:false, focus:""};
 const SET_SECS = [
   {id:"security", label:"Security", sub:"Passwords & security log", icon:"lock", group:"Security & Privacy", kw:"security passwords password pin cognitive log atiya marky change security log"},

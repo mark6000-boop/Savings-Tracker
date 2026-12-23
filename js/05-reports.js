@@ -116,13 +116,113 @@ function repCsv(m){
   }
   downloadCsv(`report-${stamp()}.csv`, rows); toast("Report exported");
 }
+const repSel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+const repTg = (key, label, on) => `<button type="button" class="chip ${on ? "on" : ""}" data-tg="${esc(key)}">${esc(label)}</button>`;
+const repSummaryLabel = c => `${periodLabel(c)} · ${GROUPS[c.group]}`;
+function repSyncSummary(){
+  const el = $("#repSummary"); if (!el || !$("#rGroup")) return;
+  el.textContent = repSummaryLabel(repCfg());
+}
+function repDrawerBodyHtml(c){
+  return `
+    <div class="form-field"><label for="rTitle" style="margin-top:0">Report title</label><input id="rTitle" value="${esc(c.title)}"></div>
+    <div class="form-grid two">
+      <div class="form-field"><label for="rPeriod">Period</label>${repSel("rPeriod", PERIODS, c.period)}</div>
+      <div class="form-field"><label for="rGroup">Group by</label>${repSel("rGroup", Object.entries(GROUPS), c.group)}</div>
+    </div>
+    <div class="form-grid two" id="rCustom" style="display:${c.period === "custom" ? "" : "none"}"><div class="form-field"><label for="rFrom">From</label><input id="rFrom" type="date" value="${esc(c.from)}"></div><div class="form-field"><label for="rTo">To</label><input id="rTo" type="date" value="${esc(c.to)}"></div></div>
+    <div class="form-grid two">
+      <div class="form-field"><label for="rWho">Person</label>${repSel("rWho", [["all", "Everyone"], ...ppl().map(p => [p, nameOf(p)])], c.who)}</div>
+      <div class="form-field"><label for="rType">Type</label>${repSel("rType", [["all", "All"], ["Deposit", "Deposits"], ["Withdrawal", "Withdrawals"], ["Transfer", "Moves between plans"]], c.type)}</div>
+    </div>
+    <div class="form-grid two">
+      <div class="form-field"><label for="rMin">Min amount</label><input id="rMin" inputmode="decimal" value="${esc(c.min)}"></div>
+      <div class="form-field"><label for="rMax">Max amount</label><input id="rMax" inputmode="decimal" value="${esc(c.max)}"></div>
+    </div>
+    <div class="form-grid two">
+      <div class="form-field"><label for="rSort">Sort entries</label>${repSel("rSort", [["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["small", "Smallest first"]], c.sort)}</div>
+      <div class="form-field"><label for="rQ">Note or plan contains</label><input id="rQ" value="${esc(c.q)}"></div>
+    </div>
+    <div class="form-field"><span class="field-label">Plans (none selected = all plans)</span><div class="chips" style="margin-top:0">${PLANS.map(p => repTg("plan:" + p.name, p.name, c.plans.includes(p.name))).join("")}</div></div>
+    <div class="form-field"><span class="field-label">Include</span><div class="chips" style="margin-top:0">${repTg("opt:chart", "Chart", c.chart)}${repTg("opt:totals", "Totals row", c.totals)}${repTg("opt:detail", "Entry list", c.detail)}${repTg("opt:seclog", "Security log", c.seclog)}</div></div>
+    <div class="form-field"><span class="field-label">Entry list columns</span><div class="chips" style="margin-top:0">${COLS.map(([k, l]) => repTg("col:" + k, l, c.cols.includes(k))).join("")}</div></div>
+    <div class="form-field rep-tpl-field"><span class="field-label">Saved templates</span>
+      ${REP.tpl.length ? `<div class="chips" style="margin-top:8px">${REP.tpl.map((x, i) => `<span style="display:inline-flex;gap:4px"><button type="button" class="chip" data-tpl="${i}">${esc(x.name)}</button><button type="button" class="chip" data-tpldel="${i}" aria-label="Delete template">✕</button></span>`).join("")}</div>` : `<div class="muted" style="margin-top:6px">None yet. Set up a report, name it in the footer and save it to reuse later.</div>`}
+    </div>`;
+}
+function mountRepDrawer(){
+  let bg = $("#repDrawerBg");
+  if (!bg) {
+    bg = document.createElement("div");
+    bg.id = "repDrawerBg";
+    bg.className = "rep-drawer-bg noprint";
+    bg.innerHTML = `<aside class="rep-drawer" id="repDrawer" role="dialog" aria-modal="true" aria-labelledby="repDrawerTitle" tabindex="-1">
+      <header class="rep-drawer-head">
+        <div><span class="rep-drawer-kicker">Report builder</span><h2 id="repDrawerTitle">Report settings</h2></div>
+        <button type="button" class="rep-drawer-close" id="repDrawerClose" aria-label="Close report settings">✕</button>
+      </header>
+      <div class="rep-drawer-body" id="repDrawerBody"></div>
+      <footer class="rep-drawer-foot">
+        <div class="rep-foot-tpl"><input id="tplName" placeholder="Template name" aria-label="Template name"><button type="button" class="btn alt" id="tplSave">Save template</button></div>
+        <div class="rep-foot-actions"><button type="button" class="btn alt" id="repReset">Reset</button><button type="button" class="btn" id="repGo">Generate report</button></div>
+      </footer>
+    </aside>`;
+    document.body.appendChild(bg);
+    bg.addEventListener("click", e => { if (e.target === bg) closeRepDrawer(); });
+  }
+  const body = $("#repDrawerBody");
+  if (body) {
+    const y = body.scrollTop, activeId = document.activeElement && document.activeElement.id;
+    body.innerHTML = repDrawerBodyHtml(REP.cfg);
+    if (bg.classList.contains("show")) {
+      body.scrollTop = y;
+      if (activeId && $("#" + activeId) && body.contains($("#" + activeId))) {
+        try { $("#" + activeId).focus({preventScroll:true}); } catch { $("#" + activeId).focus(); }
+      }
+    }
+  }
+}
+let repDrawerPrevFocus = null;
+function openRepDrawer(){
+  const bg = $("#repDrawerBg"); if (!bg) return;
+  repDrawerPrevFocus = $("#repSettingsBtn") || document.activeElement;
+  REP.drawer = true;
+  const trig = $("#repSettingsBtn"); if (trig) trig.setAttribute("aria-expanded", "true");
+  bg.classList.add("show");
+  document.documentElement.classList.add("rep-drawer-lock");
+  setTimeout(() => {
+    if (!REP.drawer) return;
+    const f = $("#repDrawerClose");
+    if (f) { try { f.focus({preventScroll:true}); } catch { f.focus(); } }
+  }, 50);
+}
+function closeRepDrawer(opts = {}){
+  const bg = $("#repDrawerBg");
+  REP.drawer = false;
+  if (bg) bg.classList.remove("show");
+  document.documentElement.classList.remove("rep-drawer-lock");
+  const trig = $("#repSettingsBtn"); if (trig) trig.setAttribute("aria-expanded", "false");
+  if (opts.focus === false) { repDrawerPrevFocus = null; return; }
+  const target = $("#repSettingsBtn") || repDrawerPrevFocus; repDrawerPrevFocus = null;
+  if (target && target.focus) { try { target.focus({preventScroll:true}); } catch { target.focus(); } }
+}
+function trapRepDrawerFocus(e){
+  if (!REP.drawer || e.key !== "Tab") return;
+  const d = $("#repDrawer"); if (!d) return;
+  const f = [...d.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(el => el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if (e.shiftKey && (a === first || !d.contains(a))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (a === last || !d.contains(a))) { e.preventDefault(); first.focus(); }
+}
 function renderReport(){
   const c = REP.cfg;
   const head = `<div class="page-head noprint"><div><h1>Reports</h1><p>Build a report, review the security log, or audit receipts and spending.</p></div></div>`;
   const tabs = `<div class="seg rep-tabs noprint"><button type="button" data-reptab="build" class="${REP.tab === "build" ? "on" : ""}">Report builder</button><button type="button" data-reptab="sec" class="${REP.tab === "sec" ? "on" : ""}">Security log</button><button type="button" data-reptab="aud" class="${REP.tab === "aud" ? "on" : ""}">Receipts</button></div>`;
   const top = head + tabs;
-  if (REP.tab === "aud") return renderAudit(top);
+  if (REP.tab === "aud") { closeRepDrawer({focus:false}); return renderAudit(top); }
   if (REP.tab === "sec") {
+    closeRepDrawer({focus:false});
     const secs = REP.secMore ? SEC : SEC.slice(0, 12);
     $("#view").innerHTML = top + `<div class="card" id="secLogCard"><h2>Password and security log</h2><div class="status-line"><span>Log integrity</span><span id="chain" class="muted">Checking log integrity…</span></div>
       ${SEC.length ? secs.map(secRow).join("") : `<div class="empty">Nothing recorded yet.</div>`}
@@ -130,38 +230,17 @@ function renderReport(){
     chainStatus().then(showChain);
     return;
   }
-  const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
-  const tg = (key, label, on) => `<button type="button" class="chip ${on ? "on" : ""}" data-tg="${esc(key)}">${esc(label)}</button>`;
   const m = repModel(c); REP.last = m;
-  $("#view").innerHTML = top + `<div class="card noprint rb-card"><details class="rb" ${REP.res ? "" : "open"}><summary><span class="rb-title">Report settings</span><span class="rb-meta"><span class="muted">${esc(periodLabel(c))} · ${GROUPS[c.group]}</span><span class="rb-chev"></span></span></summary>
-    <div class="rb-body">
-      <div class="form-field"><label style="margin-top:0">Report title</label><input id="rTitle" value="${esc(c.title)}"></div>
-      <div class="form-grid two">
-        <div class="form-field"><label>Period</label>${sel("rPeriod", PERIODS, c.period)}</div>
-        <div class="form-field"><label>Group by</label>${sel("rGroup", Object.entries(GROUPS), c.group)}</div>
-      </div>
-      <div class="form-grid two" id="rCustom" style="display:${c.period === "custom" ? "" : "none"}"><div class="form-field"><label>From</label><input id="rFrom" type="date" value="${esc(c.from)}"></div><div class="form-field"><label>To</label><input id="rTo" type="date" value="${esc(c.to)}"></div></div>
-      <div class="form-grid two">
-        <div class="form-field"><label>Person</label>${sel("rWho", [["all", "Everyone"], ...ppl().map(p => [p, nameOf(p)])], c.who)}</div>
-        <div class="form-field"><label>Type</label>${sel("rType", [["all", "All"], ["Deposit", "Deposits"], ["Withdrawal", "Withdrawals"], ["Transfer", "Moves between plans"]], c.type)}</div>
-      </div>
-      <div class="form-grid two">
-        <div class="form-field"><label>Min amount</label><input id="rMin" inputmode="decimal" value="${esc(c.min)}"></div>
-        <div class="form-field"><label>Max amount</label><input id="rMax" inputmode="decimal" value="${esc(c.max)}"></div>
-      </div>
-      <div class="form-grid two">
-        <div class="form-field"><label>Sort entries</label>${sel("rSort", [["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest first"], ["small", "Smallest first"]], c.sort)}</div>
-        <div class="form-field"><label>Note or plan contains</label><input id="rQ" value="${esc(c.q)}"></div>
-      </div>
-      <div class="form-field"><span class="field-label">Plans (none selected = all plans)</span><div class="chips" style="margin-top:0">${PLANS.map(p => tg("plan:" + p.name, p.name, c.plans.includes(p.name))).join("")}</div></div>
-      <div class="form-field"><span class="field-label">Include</span><div class="chips" style="margin-top:0">${tg("opt:chart", "Chart", c.chart)}${tg("opt:totals", "Totals row", c.totals)}${tg("opt:detail", "Entry list", c.detail)}${tg("opt:seclog", "Security log", c.seclog)}</div></div>
-      <div class="form-field"><span class="field-label">Entry list columns</span><div class="chips" style="margin-top:0">${COLS.map(([k, l]) => tg("col:" + k, l, c.cols.includes(k))).join("")}</div></div>
-      <button class="btn" id="repGo">Generate report</button>
-      <div class="form-field" style="margin-top:20px"><span class="field-label">Saved templates</span>
-        ${REP.tpl.length ? `<div class="chips" style="margin-top:8px">${REP.tpl.map((x, i) => `<span style="display:inline-flex;gap:4px"><button type="button" class="chip" data-tpl="${i}">${esc(x.name)}</button><button type="button" class="chip" data-tpldel="${i}" aria-label="Delete template">✕</button></span>`).join("")}</div>` : `<div class="muted" style="margin-top:6px">None yet. Set up a report, name it below and save it to reuse later.</div>`}
-        <div class="inline-add"><input id="tplName" placeholder="Template name" aria-label="Template name"><button class="btn" id="tplSave">Save template</button></div>
-      </div>
-    </div>
-  </details></div>` + repHtml(m) + `<div class="row noprint"><button class="btn alt" id="repCsv">Export CSV</button><button class="btn alt" id="repPrint">Print / PDF</button></div>`;
+  const open = !!REP.drawer;
+  $("#view").innerHTML = top + `<div class="card noprint rb-card"><button type="button" class="rb-trigger" id="repSettingsBtn" aria-haspopup="dialog" aria-controls="repDrawer" aria-expanded="${open ? "true" : "false"}"><span class="rb-title">Report settings</span><span class="rb-meta"><span class="muted" id="repSummary">${esc(repSummaryLabel(c))}</span>${ico("chev", "rb-chev")}</span></button></div>` + repHtml(m) + `<div class="row noprint"><button class="btn alt" id="repCsv">Export CSV</button><button class="btn alt" id="repPrint">Print / PDF</button></div>`;
+  mountRepDrawer();
+  const bg = $("#repDrawerBg");
+  if (open) {
+    if (bg) bg.classList.add("show");
+    document.documentElement.classList.add("rep-drawer-lock");
+  } else {
+    if (bg) bg.classList.remove("show");
+    document.documentElement.classList.remove("rep-drawer-lock");
+  }
 }
 
