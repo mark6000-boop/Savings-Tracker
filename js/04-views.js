@@ -131,10 +131,20 @@ function visiblePageIndex(){
   const c = pagesEl(); if (!c || !c.clientWidth) return pageIndex(view);
   return Math.max(0, Math.min(PAGE_IDS.length - 1, Math.round(c.scrollLeft / c.clientWidth)));
 }
+function jumpDeck(c, target){
+  // Programmatic tab switches jump instantly even though the deck uses CSS smooth scrolling for native snaps.
+  try { c.scrollTo({left: target, behavior: "instant"}); } catch (_) {}
+  if (Math.abs(c.scrollLeft - target) > 1) {
+    const prev = c.style.scrollBehavior;
+    c.style.scrollBehavior = "auto";
+    c.scrollLeft = target;
+    c.style.scrollBehavior = prev;
+  }
+}
 function scrollToPage(v){
   const c = pagesEl(); if (!c) return;
   const target = pageIndex(v) * c.clientWidth;
-  if (Math.abs(c.scrollLeft - target) >= 1) c.scrollLeft = target;
+  if (Math.abs(c.scrollLeft - target) >= 1) jumpDeck(c, target);
 }
 function navToSwipePage(v, settled){
   if (!PAGE_IDS.includes(v)) return;
@@ -163,7 +173,7 @@ function settlePageFromScroll(){
   const v = PAGE_IDS[visiblePageIndex()];
   navToSwipePage(v, true);
   updateNavUI(view);
-  if (v === view) alignPagesToActive();
+  if (v === view) alignPagesToActive(true);
 }
 function onPagesScroll(){
   const v = PAGE_IDS[visiblePageIndex()];
@@ -204,10 +214,14 @@ function setView(v, opts = {}){
   if (typeof wakePageScrollbar === "function") wakePageScrollbar(true);
   schedulePrewarm();
 }
-function alignPagesToActive(){
+function alignPagesToActive(smooth){
   const c = pagesEl(); if (!c) return;
   const target = pageIndex(view) * c.clientWidth;
-  if (Math.abs(c.scrollLeft - target) > 1) c.scrollLeft = target;
+  if (Math.abs(c.scrollLeft - target) <= 1) return;
+  if (smooth && typeof c.scrollTo === "function") {
+    try { c.scrollTo({left: target, behavior: "smooth"}); return; } catch (_) {}
+  }
+  jumpDeck(c, target);
 }
 let pageObserver = null;
 function initPageObserver(){
