@@ -237,6 +237,64 @@ window.addEventListener("load", () => moveNavPill(true));
   const c = pagesEl(); if (!c) return;
   c.addEventListener("scroll", onPagesScroll, {passive: true});
   c.addEventListener("scrollend", () => { if (pageCommitT) settlePageFromScroll(); });
+
+  // Mouse/pen drag-to-scroll (touch and trackpads use native horizontal panning).
+  let drag = null, suppressClick = 0;
+  const nestedHScroll = t => {
+    for (let el = t; el && el !== c; el = el.parentElement) {
+      if (el.scrollWidth <= el.clientWidth + 1) continue;
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === "auto" || ox === "scroll") return true;
+    }
+    return false;
+  };
+  c.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch" || (e.button !== undefined && e.button !== 0)) return;
+    if (e.target && e.target.closest && e.target.closest("input,textarea,select,[contenteditable='true']")) return;
+    if (nestedHScroll(e.target) || document.querySelector(".sheet-bg.show, .rep-drawer-bg.show")) return;
+    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, left: c.scrollLeft, active: false};
+  });
+  c.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.active) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.active = true;
+      c.classList.add("dragging");
+      try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    e.preventDefault();
+    c.scrollLeft = drag.left - dx;
+  });
+  const endDrag = e => {
+    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    const was = drag.active;
+    drag = null;
+    c.classList.remove("dragging");
+    if (!was) return;
+    suppressClick = performance.now() + 120;
+    if (e) { try { c.releasePointerCapture(e.pointerId); } catch (_) {} }
+    onPagesScroll();
+  };
+  c.addEventListener("pointerup", endDrag);
+  c.addEventListener("pointercancel", endDrag);
+  window.addEventListener("blur", () => endDrag());
+  c.addEventListener("click", e => {
+    if (suppressClick && performance.now() < suppressClick) { suppressClick = 0; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // Keyboard: left/right arrows switch pages unless typing, inside a dialog, or on a settings tab list.
+  window.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (document.querySelector(".sheet-bg.show, .rep-drawer-bg.show")) return;
+    const t = e.target;
+    if (t && t.closest && t.closest("input,textarea,select,[contenteditable='true'],.set-nav,#nav")) return;
+    const i = pageIndex(view) + (e.key === "ArrowRight" ? 1 : -1);
+    if (i < 0 || i >= PAGE_IDS.length) return;
+    e.preventDefault();
+    setView(PAGE_IDS[i]);
+  });
 })();
 initPageObserver();
 function render(){

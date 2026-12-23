@@ -152,7 +152,9 @@ nav.bottom button.add{flex:1 1 0}
 /* Swipeable page deck: native horizontal overflow, JS commits the active page. No CSS scroll snap. */
 main.pages-container{display:flex;flex:1 1 auto;width:100%;max-width:none;min-height:0;margin:0;padding:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;outline:none}
 main.pages-container::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;width:100%;height:100%;min-width:0;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;-webkit-overflow-scrolling:touch;scrollbar-width:none;outline:none;scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom));padding:6px max(16px,calc((100% - 1120px)/2 + 16px)) calc(140px + env(safe-area-inset-bottom))}
+.page{flex:0 0 100%;width:100%;height:100%;min-width:0;overflow-x:hidden;overflow-x:clip;overflow-y:auto;box-sizing:border-box;-webkit-overflow-scrolling:touch;scrollbar-width:none;outline:none;scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom));padding:6px max(16px,calc((100% - 1120px)/2 + 16px)) calc(140px + env(safe-area-inset-bottom))}
+main.pages-container.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+main.pages-container.dragging *{cursor:grabbing!important}
 .page::-webkit-scrollbar{display:none}
 .page>*{min-width:0}
 .page-body{min-width:0}
