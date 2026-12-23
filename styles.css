@@ -158,6 +158,10 @@ main.pages-container.dragging *{cursor:grabbing!important}
 .page::-webkit-scrollbar{display:none}
 .page>*{min-width:0}
 .page-body{min-width:0}
+/* Settings is not part of the horizontal page deck: opened only from the header gear. */
+.page-settings{display:none;flex:1 1 auto;height:auto;min-height:0;width:100%}
+body[data-view="more"] .page-settings{display:block}
+body[data-view="more"] main.pages-container{display:none}
 
 /* Per-page skeleton overlay: sticky over the page content, fades out when the page DOM/data is ready. */
 .page-skeleton{position:sticky;top:0;z-index:4;height:0;overflow:visible;pointer-events:none;opacity:1;visibility:visible}

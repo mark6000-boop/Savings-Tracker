@@ -1,6 +1,7 @@
 "use strict";
 /* ---------- Views ---------- */
-const PAGE_IDS = ["home", "log", "add", "plans", "report", "more"];
+const DECK_IDS = ["home", "log", "add", "plans", "report"];
+const PAGE_IDS = [...DECK_IDS, "more"];
 const pageEl = v => document.getElementById("page-" + v);
 const pageBody = v => { const pg = pageEl(v); return pg && pg.querySelector(".page-body"); };
 const pageSkeleton = v => { const pg = pageEl(v); return pg && pg.querySelector(".page-skeleton"); };
@@ -108,8 +109,8 @@ function schedulePrewarm(){
   cancelWarm();
   if (!pagesBooted) return;
   const token = warmToken;
-  const i = PAGE_IDS.indexOf(view);
-  const queue = [PAGE_IDS[i - 1], PAGE_IDS[i + 1]].filter(v => v && !pageReady[v] && pageEl(v));
+  const i = DECK_IDS.indexOf(view);
+  const queue = i < 0 ? [] : [DECK_IDS[i - 1], DECK_IDS[i + 1]].filter(v => v && !pageReady[v] && pageEl(v));
   if (!queue.length) return;
   const scheduleNext = () => {
     if (window.requestIdleCallback) warmIdle = requestIdleCallback(step, {timeout: 650});
@@ -126,10 +127,10 @@ function schedulePrewarm(){
   scheduleNext();
 }
 const pagesEl = () => document.getElementById("view");
-const pageIndex = v => Math.max(0, PAGE_IDS.indexOf(v));
+const pageIndex = v => Math.max(0, DECK_IDS.indexOf(v));
 function visiblePageIndex(){
   const c = pagesEl(); if (!c || !c.clientWidth) return pageIndex(view);
-  return Math.max(0, Math.min(PAGE_IDS.length - 1, Math.round(c.scrollLeft / c.clientWidth)));
+  return Math.max(0, Math.min(DECK_IDS.length - 1, Math.round(c.scrollLeft / c.clientWidth)));
 }
 function jumpDeck(c, target){
   // Programmatic tab switches jump instantly even though the deck uses CSS smooth scrolling for native snaps.
@@ -142,6 +143,7 @@ function jumpDeck(c, target){
   }
 }
 function scrollToPage(v){
+  if (!DECK_IDS.includes(v)) return;
   const c = pagesEl(); if (!c) return;
   const target = pageIndex(v) * c.clientWidth;
   if (Math.abs(c.scrollLeft - target) >= 1) jumpDeck(c, target);
@@ -215,7 +217,7 @@ function setView(v, opts = {}){
   schedulePrewarm();
 }
 function alignPagesToActive(smooth){
-  const c = pagesEl(); if (!c) return;
+  const c = pagesEl(); if (!c || !DECK_IDS.includes(view)) return;
   const target = pageIndex(view) * c.clientWidth;
   if (Math.abs(c.scrollLeft - target) <= 1) return;
   if (smooth && typeof c.scrollTo === "function") {
@@ -239,10 +241,10 @@ function initPageObserver(){
       const visible = r.right > root.left + 1 && r.left < root.right - 1;
       showPageSkeleton(v);
       if (visible) renderSoon(v);
-      else if (Math.abs(PAGE_IDS.indexOf(v) - PAGE_IDS.indexOf(view)) === 1) schedulePrewarm();
+      else if (Math.abs(DECK_IDS.indexOf(v) - DECK_IDS.indexOf(view)) === 1) schedulePrewarm();
     }
   }, {root: c, rootMargin: "0px 100% 0px 100%", threshold: 0});
-  PAGE_IDS.forEach(id => { const el = pageEl(id); if (el) pageObserver.observe(el); });
+  DECK_IDS.forEach(id => { const el = pageEl(id); if (el) pageObserver.observe(el); });
 }
 window.addEventListener("resize", () => { cancelAnimationFrame(navRaf); navRaf = requestAnimationFrame(() => { moveNavPill(true); alignPagesToActive(); }); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveNavPill(true));
@@ -304,10 +306,11 @@ window.addEventListener("load", () => moveNavPill(true));
     if (document.querySelector(".sheet-bg.show, .rep-drawer-bg.show")) return;
     const t = e.target;
     if (t && t.closest && t.closest("input,textarea,select,[contenteditable='true'],.set-nav,#nav")) return;
+    if (!DECK_IDS.includes(view)) return;
     const i = pageIndex(view) + (e.key === "ArrowRight" ? 1 : -1);
-    if (i < 0 || i >= PAGE_IDS.length) return;
+    if (i < 0 || i >= DECK_IDS.length) return;
     e.preventDefault();
-    setView(PAGE_IDS[i]);
+    setView(DECK_IDS[i]);
   });
 })();
 initPageObserver();
