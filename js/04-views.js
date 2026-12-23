@@ -132,21 +132,11 @@ function visiblePageIndex(){
   const c = pagesEl(); if (!c || !c.clientWidth) return pageIndex(view);
   return Math.max(0, Math.min(DECK_IDS.length - 1, Math.round(c.scrollLeft / c.clientWidth)));
 }
-function jumpDeck(c, target){
-  // Programmatic tab switches jump instantly even though the deck uses CSS smooth scrolling for native snaps.
-  try { c.scrollTo({left: target, behavior: "instant"}); } catch (_) {}
-  if (Math.abs(c.scrollLeft - target) > 1) {
-    const prev = c.style.scrollBehavior;
-    c.style.scrollBehavior = "auto";
-    c.scrollLeft = target;
-    c.style.scrollBehavior = prev;
-  }
-}
 function scrollToPage(v){
   if (!DECK_IDS.includes(v)) return;
   const c = pagesEl(); if (!c) return;
   const target = pageIndex(v) * c.clientWidth;
-  if (Math.abs(c.scrollLeft - target) >= 1) jumpDeck(c, target);
+  if (Math.abs(c.scrollLeft - target) >= 1) c.scrollLeft = target;
 }
 function navToSwipePage(v, settled){
   if (!PAGE_IDS.includes(v)) return;
@@ -175,7 +165,7 @@ function settlePageFromScroll(){
   const v = PAGE_IDS[visiblePageIndex()];
   navToSwipePage(v, true);
   updateNavUI(view);
-  if (v === view) alignPagesToActive(true);
+  if (v === view) alignPagesToActive();
 }
 function onPagesScroll(){
   const v = PAGE_IDS[visiblePageIndex()];
@@ -216,14 +206,10 @@ function setView(v, opts = {}){
   if (typeof wakePageScrollbar === "function") wakePageScrollbar(true);
   schedulePrewarm();
 }
-function alignPagesToActive(smooth){
+function alignPagesToActive(){
   const c = pagesEl(); if (!c || !DECK_IDS.includes(view)) return;
   const target = pageIndex(view) * c.clientWidth;
-  if (Math.abs(c.scrollLeft - target) <= 1) return;
-  if (smooth && typeof c.scrollTo === "function") {
-    try { c.scrollTo({left: target, behavior: "smooth"}); return; } catch (_) {}
-  }
-  jumpDeck(c, target);
+  if (Math.abs(c.scrollLeft - target) > 1) c.scrollLeft = target;
 }
 let pageObserver = null;
 function initPageObserver(){
@@ -253,51 +239,6 @@ window.addEventListener("load", () => moveNavPill(true));
   const c = pagesEl(); if (!c) return;
   c.addEventListener("scroll", onPagesScroll, {passive: true});
   c.addEventListener("scrollend", () => { if (pageCommitT) settlePageFromScroll(); });
-
-  // Mouse/pen drag-to-scroll (touch and trackpads use native horizontal panning).
-  let drag = null, suppressClick = 0;
-  const nestedHScroll = t => {
-    for (let el = t; el && el !== c; el = el.parentElement) {
-      if (el.scrollWidth <= el.clientWidth + 1) continue;
-      const ox = getComputedStyle(el).overflowX;
-      if (ox === "auto" || ox === "scroll") return true;
-    }
-    return false;
-  };
-  c.addEventListener("pointerdown", e => {
-    if (e.pointerType === "touch" || (e.button !== undefined && e.button !== 0)) return;
-    if (e.target && e.target.closest && e.target.closest("input,textarea,select,[contenteditable='true']")) return;
-    if (nestedHScroll(e.target) || document.querySelector(".sheet-bg.show, .rep-drawer-bg.show")) return;
-    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, left: c.scrollLeft, active: false};
-  });
-  c.addEventListener("pointermove", e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.active) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
-      drag.active = true;
-      c.classList.add("dragging");
-      try { c.setPointerCapture(e.pointerId); } catch (_) {}
-    }
-    e.preventDefault();
-    c.scrollLeft = drag.left - dx;
-  });
-  const endDrag = e => {
-    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
-    const was = drag.active;
-    drag = null;
-    c.classList.remove("dragging");
-    if (!was) return;
-    suppressClick = performance.now() + 120;
-    if (e) { try { c.releasePointerCapture(e.pointerId); } catch (_) {} }
-    onPagesScroll();
-  };
-  c.addEventListener("pointerup", endDrag);
-  c.addEventListener("pointercancel", endDrag);
-  window.addEventListener("blur", () => endDrag());
-  c.addEventListener("click", e => {
-    if (suppressClick && performance.now() < suppressClick) { suppressClick = 0; e.preventDefault(); e.stopPropagation(); }
-  }, true);
 
   // Keyboard: left/right arrows switch pages unless typing, inside a dialog, or on a settings tab list.
   window.addEventListener("keydown", e => {
