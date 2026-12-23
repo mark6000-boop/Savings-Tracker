@@ -201,10 +201,10 @@ function renderLog(){
       </div>
       <div class="log-filter-drawer" id="logFilterPanel" ${logFiltersOpen ? "" : "hidden"}>
         <div class="log-filter-grid">
-          <div class="form-field"><label for="logPlan">Plan</label><span class="select-wrap"><select id="logPlan"><option value="all" ${f.plan === "all" ? "selected" : ""}>All plans</option>${planNames.map(n => `<option value="${esc(n)}" ${f.plan === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
-          <div class="form-field"><label for="logYm">Month</label><span class="select-wrap"><select id="logYm"><option value="" ${!f.ym ? "selected" : ""}>Any month</option>${ymOpts.map(k => `<option value="${k}" ${f.ym === k ? "selected" : ""}>${ymLabel(k)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
-          <div class="form-field"><label for="logMin">Min amount</label><input id="logMin" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.amtMin)}"></div>
-          <div class="form-field"><label for="logMax">Max amount</label><input id="logMax" inputmode="decimal" autocomplete="off" placeholder="Any" value="${esc(f.amtMax)}"></div>
+          <div class="form-field log-filter-plan"><label for="logPlan">Plan</label><span class="select-wrap"><select id="logPlan"><option value="all" ${f.plan === "all" ? "selected" : ""}>All plans</option>${planNames.map(n => `<option value="${esc(n)}" ${f.plan === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
+          <div class="form-field log-filter-month"><label for="logYm">Month</label><span class="select-wrap"><select id="logYm"><option value="" ${!f.ym ? "selected" : ""}>Any month</option>${ymOpts.map(k => `<option value="${k}" ${f.ym === k ? "selected" : ""}>${ymLabel(k)}</option>`).join("")}</select>${ico("chev", "select-chev")}</span></div>
+          <div class="form-field log-filter-min"><label for="logMin">Min amount</label><input id="logMin" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.amtMin)}"></div>
+          <div class="form-field log-filter-max"><label for="logMax">Max amount</label><input id="logMax" inputmode="decimal" autocomplete="off" placeholder="Any" value="${esc(f.amtMax)}"></div>
         </div>
         ${f.ym ? `<div class="log-filter-ym"><button type="button" class="chip on" data-clearym="1">${ymLabel(f.ym)} ✕</button></div>` : ""}
       </div>
