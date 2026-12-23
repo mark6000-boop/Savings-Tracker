@@ -329,6 +329,11 @@ main{display:block;width:100%;max-width:1120px;margin:0 auto;padding:6px 16px 32
 .log-filter-grid .form-field{margin-top:0;min-width:0}
 .log-filter-grid label{margin:0 0 6px;font-size:12.5px}
 .log-filter-grid input,.log-filter-grid select{min-height:44px;padding:9px 11px;font-size:14px;border-radius:11px}
+.log-filter-grid .select-wrap{position:relative;display:block}
+.log-filter-grid .select-wrap select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:38px;cursor:pointer;background-image:none}
+.log-filter-grid .select-chev{position:absolute;right:13px;top:50%;width:15px;height:15px;color:var(--muted);transform:translateY(-50%) rotate(90deg);pointer-events:none;transition:color .15s}
+.log-filter-grid .select-wrap select:hover+.select-chev{color:var(--ink)}
+.log-filter-grid .select-wrap select:focus+.select-chev{color:var(--accent)}
 .log-filter-foot{display:flex;justify-content:flex-end;margin-top:6px}
 .log-filter-foot .link{min-height:32px;padding:4px 0;font-size:12.5px}
 .log-summary{display:flex;align-items:baseline;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;margin:14px 2px 2px;color:var(--muted);font-size:13px;line-height:1.5}
