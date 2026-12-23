@@ -370,7 +370,7 @@ input:hover,select:hover,textarea:hover{border-color:var(--muted)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 input[type="color"]{padding:4px;height:48px;cursor:pointer}
 input[type="file"]{padding:9px 11px;font-size:13px}
-input.amount{min-height:72px;padding:10px 8px;font:600 40px/1.1 var(--font-display);letter-spacing:-.025em;text-align:center;background:var(--card-2);border-color:var(--line);font-variant-numeric:tabular-nums}
+input.amount{min-height:72px;padding:10px 8px 10px 46px;font:600 40px/1.1 var(--font);letter-spacing:-.025em;text-align:left;background:var(--card-2);border-color:var(--line);font-variant-numeric:tabular-nums}
 input.amount:focus{background:var(--card);border-color:var(--accent)}
 input.pin{text-align:center;font-size:23px;letter-spacing:5px;font-weight:700}
 .field-hint,.form-hint{font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:7px}
@@ -409,6 +409,45 @@ input.pin{text-align:center;font-size:23px;letter-spacing:5px;font-weight:700}
 .aside-card .note{margin-top:14px}
 .aside-card .note:empty{display:none}
 .add-hint{margin:12px 2px 0}
+
+/* Add entry: unified radii/heights, subtler segment actives, custom select chevron, amount prefix */
+.entry-form .seg{padding:0 4px}
+.entry-form .seg button{min-height:44px;height:44px}
+.entry-form .seg button.on{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card-2));color:var(--accent)}
+.entry-form .seg button.on:hover{background:color-mix(in srgb,var(--accent) 22%,var(--card-2));color:var(--accent)}
+.entry-form .seg button.on.wdb{background:var(--wd);color:var(--wd-ink);border-color:var(--wd)}
+.entry-form .seg button.on.wdb:hover{background:color-mix(in srgb,var(--wd) 88%,#000);color:var(--wd-ink)}
+.entry-form select#cat{height:44px;min-height:44px;padding-right:40px;border-radius:12px;appearance:none;-webkit-appearance:none;-moz-appearance:none;background-image:none;cursor:pointer}
+.entry-form .select-wrap{position:relative}
+.entry-form .select-chev{position:absolute;right:14px;top:50%;width:15px;height:15px;color:var(--muted);transform:translateY(-50%);pointer-events:none}
+.entry-form .amount-chips .chip{border-radius:12px}
+.amt{position:relative;flex:1;min-width:0}
+.amt-prefix{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font:500 15.5px/1 var(--font);pointer-events:none}
+
+/* Add entry: full-width morphing save button (.badge → .icon-container → .label-container) */
+.btn.save-btn{width:100%;min-height:46px;height:46px;position:relative;gap:0;transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1),border-color .28s cubic-bezier(.22,1,.36,1),box-shadow .28s cubic-bezier(.22,1,.36,1),transform .28s cubic-bezier(.22,1,.36,1)}
+.save-btn .badge{flex:none;width:0;height:0;overflow:hidden;pointer-events:none}
+.save-btn .icon-container{flex:none;width:0;margin-right:0;opacity:0;transform:scale(0.6);transition:width .22s cubic-bezier(.22,1,.36,1),margin-right .22s cubic-bezier(.22,1,.36,1),opacity .22s ease,transform .22s ease}
+.save-btn .has-icon .icon-container{width:20px;margin-right:8px;opacity:1;transform:scale(1)}
+.save-btn .label-container{display:flex;align-items:center;overflow:hidden;min-width:0;transition:width .22s cubic-bezier(.22,1,.36,1)}
+.save-btn .label-measure{position:absolute;left:-10000px;top:0;width:max-content;white-space:nowrap;visibility:hidden;font:600 15.5px/1.2 var(--font)}
+.save-btn .label{font:600 15.5px/1.2 var(--font);white-space:nowrap;transition:transform .14s cubic-bezier(.22,1,.36,1),opacity .12s ease,filter .12s ease}
+.save-btn:active{transform:scale(0.985)}
+.save-btn.processing{opacity:1}
+.save-btn.is-muted{background:var(--card-2);color:var(--muted);border-color:var(--line);box-shadow:none}
+.save-btn.is-muted:hover{background:var(--card-2)}
+.save-btn.is-muted:active{transform:none}
+.save-btn.is-success{background:var(--dep);color:var(--accent-ink);border-color:var(--dep)}
+.save-btn.is-error{background:color-mix(in srgb,var(--wd) 18%,var(--card-2));color:var(--wd);border-color:color-mix(in srgb,var(--wd) 55%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--wd) 30%,transparent)}
+.save-btn.is-error:hover{background:color-mix(in srgb,var(--wd) 26%,var(--card-2))}
+@keyframes saveSpin{to{transform:rotate(360deg)}}
+.save-btn .spinner{width:16px;height:16px;animation:saveSpin 1s linear infinite}
+.save-btn .spinner circle{stroke-width:1.8}
+@keyframes saveDraw{to{stroke-dashoffset:0}}
+.save-btn .check path{animation:saveDraw 0.5s cubic-bezier(.22,1,.36,1) forwards;stroke-width:2.5}
+.save-btn .cross path{stroke-width:2.2}
+@keyframes saveShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.save-btn.is-shaking{animation:saveShake .45s cubic-bezier(.22,1,.36,1) both}
 
 /* Plans */
 .plans-view{max-width:1000px;margin:0 auto}

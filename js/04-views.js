@@ -246,10 +246,11 @@ function renderAdd(){
           <div class="form-field">
             <label style="margin-top:0">Type</label>
             <div class="seg" id="segType"><button type="button" data-k="Deposit">Deposit</button><button type="button" data-k="Withdrawal" class="wdb">Withdrawal ${ico("lock")}</button></div>
+            <div class="muted" id="typeHint" style="margin-top:6px"></div>
           </div>
           <div class="form-field">
             <label style="margin-top:0">Plan</label>
-            <select id="cat">${planOpts(st.cat)}</select>
+            <span class="select-wrap"><select id="cat">${planOpts(st.cat)}</select>${ico("chev","select-chev")}</span>
             <div class="muted" id="planHint" style="margin-top:6px"></div>
           </div>
         </div>
@@ -257,17 +258,25 @@ function renderAdd(){
           <label>Amount (${esc(S.currency)})</label>
           <div class="amtwrap">
             <button type="button" id="ac" aria-label="Clear all">AC</button>
-            <input class="amount" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off">
+            <div class="amt"><span class="amt-prefix" aria-hidden="true">${esc(S.currency)}</span><input class="amount" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
             <button type="button" id="bs" aria-label="Delete last digit">⌫</button>
           </div>
-          <div class="amount-chips">${[100,200,500,1000,2000].map(n => `<button type="button" class="chip" data-amt="${n}">${nf.format(n).replace(".00","")}</button>`).join("")}</div>
+          <div class="amount-chips">${[100,200,500,1000,2000].map(n => `<button type="button" class="chip" data-amt="${n}">+${nf.format(n).replace(".00","")}</button>`).join("")}</div>
         </div>
         <div class="form-field">
           <label>Note (optional)</label>
           <input id="note" placeholder="e.g. Payday savings" autocomplete="off">
         </div>
         <div class="note" id="lockNote">Withdrawals need <b>both</b> of your passwords.</div>
-        <button class="btn" id="save">Save entry</button>
+        <div class="muted" id="entrySummary" style="margin-top:10px"></div>
+        <button class="btn save-btn" id="save" type="button" aria-live="polite">
+          <span class="badge" aria-hidden="true"></span>
+          <span class="icon-container" aria-hidden="true"></span>
+          <span class="label-container">
+            <span class="label-measure" aria-hidden="true">Save entry</span>
+            <span class="label">Save entry</span>
+          </span>
+        </button>
       </div>
       <aside class="add-aside">
         <div class="card aside-card">
@@ -275,6 +284,14 @@ function renderAdd(){
           <p class="aside-text"><b>Deposits</b> go straight into the plan you pick and show up on Home and in the Logbook.</p>
           <p class="aside-text"><b>Withdrawals</b> need approval, then open a spending envelope so you can log receipts and return unspent money.</p>
           <p class="aside-text">Amounts accept centavos, for example 1250.50.</p>
+        </div>
+        <div class="card aside-card">
+          <h2>Entry preview</h2>
+          <div class="kv"><span class="muted">Type</span><b id="prevType">Deposit</b></div>
+          <div class="kv"><span class="muted">Plan</span><b id="prevPlan">General</b></div>
+          <div class="kv"><span class="muted">Who</span><b id="prevWho">Both</b></div>
+          <div class="kv"><span class="muted">Amount</span><b id="prevAmt" class="num">—</b></div>
+          <div class="kv"><span class="muted">Note</span><b id="prevNote" class="quiet">—</b></div>
         </div>
       </aside>
     </div>
@@ -295,10 +312,41 @@ function renderAdd(){
     $("#lockNote").innerHTML = !ids.every(hasPin) ? `This is your first withdrawal, so you will each set a private password next.`
       : ids.length === 1 ? `Withdrawals need your password.` : ids.length === 2 ? `Withdrawals need <b>both</b> of you, each typing a few random characters of your own password.`
       : `Withdrawals need at least <b>${nd} of ${ids.length}</b> people, each typing a few random characters of their password.`;
-    $("#save").innerHTML = w ? `Continue to approve${ico("lock")}` : "Save entry";
-    $("#save").classList.toggle("danger", w);
+    if (saveBtn.dataset.state === "idle") {
+      saveLabel.textContent = w ? "Continue to approve" : "Save entry";
+      saveBtn.classList.toggle("is-muted", !amount);
+    }
+    saveBtn.classList.toggle("danger", w);
+    $("#typeHint").textContent = w ? "Requires approval" : "Added straight to plan";
     $("#planHint").textContent = planHint(st.cat);
+    const sum = entrySummary(amount);
+    $("#entrySummary").textContent = sum;
+    $("#entrySummary").style.display = sum ? "" : "none";
+    $("#prevType").textContent = w ? "Withdrawal" : "Deposit";
+    $("#prevPlan").textContent = st.cat;
+    $("#prevWho").textContent = st.who === "both" ? allName() : nameOf(st.who);
+    $("#prevAmt").textContent = amount ? money(amount) : "—";
+    const nv = $("#note").value.trim();
+    $("#prevNote").textContent = nv ? esc(nv) : "—";
+    $("#prevNote").className = nv ? "" : "quiet";
   };
+
+  function entrySummary(amount){
+    if (!amount) return "";
+    const n = people().length;
+    if (st.type === "Withdrawal") {
+      const total = st.who === "both" && S.bothMode === "full" ? amount * n : amount;
+      return st.who === "both" && S.bothMode === "full"
+        ? `Withdrawing ${money(amount)} from ${st.cat} (${money(total)} total)`
+        : `Withdrawing ${money(amount)} from ${st.cat}`;
+    }
+    if (st.who === "both") {
+      const each = S.bothMode === "split" ? amount / n : amount;
+      const total = S.bothMode === "split" ? amount : amount * n;
+      return `Recording ${money(each)} each for ${people().map(nameOf).join(" & ")} (${money(total)} total)`;
+    }
+    return `Recording ${money(amount)} for ${nameOf(st.who)}`;
+  }
   const seg = (id, key) => $(id).addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return; st[key] = b.dataset.k; sync();
   });
@@ -321,37 +369,131 @@ function renderAdd(){
     $("#amt").value = ""; $("#note").value = ""; $("#amt").focus(); sync();
     navigator.vibrate && navigator.vibrate(15);
   });
-  $("#save").addEventListener("click", async () => {
-    const amount = validAmount($("#amt").value);
-    if (!amount) { toast("Enter an amount above zero"); $("#amt").focus(); return; }
-    const cat = $("#cat").value, note = $("#note").value.trim();
-    if (st.type === "Withdrawal") {
-      const target = st.who === "both" ? net(TX) : net(TX.filter(t => t.person === st.who));
-      const need = st.who === "both" && S.bothMode === "full" ? amount * 2 : amount;
-      if (need > target + 0.001 && !confirm("This withdrawal is more than the current savings. Continue anyway?")) return;
-      const pb = net(TX.filter(t => t.cat === cat));
-      if (need > pb + 0.001 && !confirm(`This is more than the ${cat} plan has saved (${money(pb)}). Continue anyway?`)) return;
-      const total = st.who === "both" && S.bothMode === "full" ? amount * people().length : amount;
-      const info = `Withdraw <b>${money(amount)}</b> from <b>${esc(cat)}</b> ${st.who === "both" ? (S.bothMode === "split" ? "(split between everyone)" : "for each person") : "for " + esc(nameOf(st.who))}. Total leaving savings: <b>${money(total)}</b>.`;
-      const appr = await withdrawAuth("Approve withdrawal", info);
-      if (!appr) { toast("Withdrawal cancelled"); return; }
-      $("#save").disabled = true;
-      const wid = uid(), t = await addTx({who:st.who, type:"Withdrawal", amount, cat, note, appr, wid});
-      await newEnvelope({wid, who:st.who, total:t, plan:cat, note});
-      await logSec("withdrawal", st.who === "both" ? "" : st.who, `${money(t)} withdrawn (${st.who === "both" ? "both" : nameOf(st.who)}). Approved by ${apprText(appr)}`);
-      navigator.vibrate && navigator.vibrate(30);
-      toast("Withdrawal approved and saved");
-      st.type = "Deposit";
-      setTimeout(() => { const e = envOf(wid); e ? envSheet(e, () => planPrompt(cat)) : planPrompt(cat); }, 400);
-      return setView("home");
+  $("#note").addEventListener("input", sync);
+  const saveBtn = $("#save");
+  const saveIcon = saveBtn.querySelector(".icon-container");
+  const saveLabel = saveBtn.querySelector(".label");
+  const saveMeasure = saveBtn.querySelector(".label-measure");
+  const saveLabelContainer = saveBtn.querySelector(".label-container");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let swapGen = 0, swapT = 0, resetT = 0;
+  const clearSaveTimers = () => { clearTimeout(swapT); clearTimeout(resetT); swapT = 0; resetT = 0; };
+  const saveSpinner = `<svg class="spinner" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.4" stroke-dasharray="26 40"/></svg>`;
+  const saveCheck = `<svg class="check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-dasharray="24" stroke-dashoffset="24"/></svg>`;
+  const saveCross = `<svg class="cross" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6 18 18"/></svg>`;
+  function saveSetIcon(html){
+    if (html) { saveIcon.innerHTML = html; saveIcon.classList.add("has-icon"); }
+    else { saveIcon.innerHTML = ""; saveIcon.classList.remove("has-icon"); }
+  }
+  function saveMeasureWidth(){ if (saveBtn.isConnected) saveLabelContainer.style.width = Math.ceil(saveMeasure.getBoundingClientRect().width) + "px"; }
+  function saveSwapLabel(text, done){
+    clearSaveTimers();
+    const gen = ++swapGen;
+    const finish = () => { if (gen === swapGen && saveBtn.isConnected && typeof done === "function") done(); };
+    if (reduced) { saveLabel.textContent = text; saveMeasureWidth(); finish(); return; }
+    saveLabel.style.transition = "none";
+    saveLabel.style.opacity = "0";
+    saveLabel.style.transform = "translateY(-6px)";
+    saveLabel.style.filter = "blur(2px)";
+    swapT = setTimeout(() => {
+      if (gen !== swapGen || !saveBtn.isConnected) return;
+      saveLabel.textContent = text;
+      saveLabel.style.transform = "translateY(6px)";
+      saveLabel.style.opacity = "0";
+      saveLabel.style.filter = "blur(2px)";
+      saveMeasureWidth();
+      requestAnimationFrame(() => {
+        if (gen !== swapGen || !saveBtn.isConnected) return;
+        saveLabel.style.transition = "";
+        saveLabel.style.transform = "translateY(0)";
+        saveLabel.style.opacity = "1";
+        saveLabel.style.filter = "none";
+        swapT = setTimeout(finish, 170);
+      });
+    }, 100);
+  }
+  function saveSetState(state, text){
+    clearSaveTimers();
+    if (!saveBtn.isConnected) return;
+    saveBtn.dataset.state = state;
+    saveBtn.toggleAttribute("aria-busy", state === "processing");
+    saveBtn.disabled = state === "processing" || state === "success";
+    const w = st.type === "Withdrawal";
+    const amount = validAmount($("#amt").value) || 0;
+    saveBtn.classList.remove("is-success", "is-error", "is-shaking");
+    if (state === "idle") {
+      saveBtn.classList.toggle("danger", w);
+      saveBtn.classList.toggle("is-muted", !amount);
+      saveSetIcon("");
+      saveSwapLabel(text || (w ? "Continue to approve" : "Save entry"));
+    } else if (state === "processing") {
+      saveBtn.classList.remove("danger", "is-muted");
+      saveSetIcon(saveSpinner);
+      saveSwapLabel(text || "Saving...");
+    } else if (state === "success") {
+      saveBtn.classList.remove("danger", "is-muted");
+      saveBtn.classList.add("is-success");
+      saveSetIcon(saveCheck);
+      saveSwapLabel(text || "Saved");
+      resetT = setTimeout(() => saveSetState("idle"), 2000);
+    } else if (state === "error") {
+      saveBtn.classList.remove("danger", "is-muted");
+      saveBtn.classList.add("is-error");
+      saveSetIcon(saveCross);
+      saveBtn.classList.remove("is-shaking");
+      void saveBtn.offsetWidth;
+      saveBtn.classList.add("is-shaking");
+      saveSwapLabel(text || "Couldn't save");
+      resetT = setTimeout(() => saveSetState("idle"), 2300);
     }
-    $("#save").disabled = true;
-    const tot = await addTx({who:st.who, type:"Deposit", amount, cat, note}), ids = addTx.last;
-    navigator.vibrate && navigator.vibrate(20);
-    burst("🪙"); toast("Saved to " + cat);
-    undoBar(`Saved ${money(tot)} to ${cat}`, async () => { for (const i of ids) await del("tx", i); TX = sortTx(await getAll("tx")); await logSec("undo", "", `Deposit of ${money(tot)} to ${cat} undone seconds after saving`); render(); toast("Undone"); });
-    setView("home");
+  }
+
+  $("#save").addEventListener("click", async () => {
+    if (saveBtn.dataset.state === "processing") return;
+    const amount = validAmount($("#amt").value);
+    if (!amount) { saveSetState("error", "Enter an amount"); $("#amt").focus(); return; }
+    const cat = $("#cat").value, note = $("#note").value.trim();
+    saveSetState("processing");
+    try {
+      if (st.type === "Withdrawal") {
+        const target = st.who === "both" ? net(TX) : net(TX.filter(t => t.person === st.who));
+        const need = st.who === "both" && S.bothMode === "full" ? amount * 2 : amount;
+        if (need > target + 0.001 && !confirm("This withdrawal is more than the current savings. Continue anyway?")) { saveSetState("idle"); return; }
+        const pb = net(TX.filter(t => t.cat === cat));
+        if (need > pb + 0.001 && !confirm(`This is more than the ${cat} plan has saved (${money(pb)}). Continue anyway?`)) { saveSetState("idle"); return; }
+        const total = st.who === "both" && S.bothMode === "full" ? amount * people().length : amount;
+        const info = `Withdraw <b>${money(amount)}</b> from <b>${esc(cat)}</b> ${st.who === "both" ? (S.bothMode === "split" ? "(split between everyone)" : "for each person") : "for " + esc(nameOf(st.who))}. Total leaving savings: <b>${money(total)}</b>.`;
+        const appr = await withdrawAuth("Approve withdrawal", info);
+        if (!appr) { saveSetState("idle"); toast("Withdrawal cancelled"); return; }
+        const wid = uid(), t = await addTx({who:st.who, type:"Withdrawal", amount, cat, note, appr, wid});
+        await newEnvelope({wid, who:st.who, total:t, plan:cat, note});
+        await logSec("withdrawal", st.who === "both" ? "" : st.who, `${money(t)} withdrawn (${st.who === "both" ? "both" : nameOf(st.who)}). Approved by ${apprText(appr)}`);
+        navigator.vibrate && navigator.vibrate(30);
+        toast("Withdrawal approved and saved");
+        saveSetState("success");
+        st.type = "Deposit";
+        setTimeout(() => { const e = envOf(wid); e ? envSheet(e, () => planPrompt(cat)) : planPrompt(cat); }, 400);
+        return setView("home");
+      }
+      const t0 = performance.now();
+      const tot = await addTx({who:st.who, type:"Deposit", amount, cat, note}), ids = addTx.last;
+      await new Promise(res => setTimeout(res, Math.max(0, 420 - (performance.now() - t0))));
+      navigator.vibrate && navigator.vibrate(20);
+      burst("🪙"); toast("Saved to " + cat);
+      undoBar(`Saved ${money(tot)} to ${cat}`, async () => { for (const i of ids) await del("tx", i); TX = sortTx(await getAll("tx")); await logSec("undo", "", `Deposit of ${money(tot)} to ${cat} undone seconds after saving`); render(); toast("Undone"); });
+      saveSetState("success");
+      await new Promise(res => setTimeout(res, 1200));
+      setView("home");
+    } catch (e) {
+      saveSetState("error", "Couldn't save");
+    }
   });
+
+  saveBtn.dataset.state = "idle";
+  saveBtn.classList.toggle("danger", st.type === "Withdrawal");
+  saveBtn.classList.toggle("is-muted", !(validAmount($("#amt").value) > 0));
+  saveMeasureWidth();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (saveBtn.isConnected) saveMeasureWidth(); });
   sync();
 }
 
