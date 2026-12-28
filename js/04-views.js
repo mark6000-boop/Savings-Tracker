@@ -6,20 +6,33 @@ const pageEl = v => document.getElementById("page-" + v);
 const pageBody = v => { const pg = pageEl(v); return pg && pg.querySelector(".page-body"); };
 const pageSkeleton = v => { const pg = pageEl(v); return pg && pg.querySelector(".page-skeleton"); };
 const pageReady = {};
-let navPillReady = false, navRaf = 0;
+let navPillReady = false, navRaf = 0, navPillMetrics = null;
 let pageCommitT = 0, pagePreview = "", warmToken = 0, warmIdle = 0, warmRaf = 0, warmT = 0, pagesBooted = false, renderingPage = "";
+let deckScrolling = false, deckTouch = false, deckRaf = 0;
 const renderPending = new Set();
+function measureNavPill(){
+  // Cache nav item geometry so scroll previews never force a synchronous layout.
+  const nav = $("#nav"); if (!nav) return;
+  const m = {};
+  nav.querySelectorAll("button[data-v]").forEach(b => {
+    m[b.dataset.v] = {w:b.offsetWidth, h:b.offsetHeight, t:b.offsetTop, l:b.offsetLeft};
+  });
+  navPillMetrics = m;
+}
 function moveNavPill(instant){
   const nav = $("#nav"), pill = nav && nav.querySelector(".nav-pill"); if (!nav || !pill) return;
   const active = nav.querySelector("button.on");
   if (!active) { pill.classList.add("off"); return; }
+  if (!navPillMetrics) measureNavPill();
+  const g = navPillMetrics && navPillMetrics[active.dataset.v];
+  if (!g) return;
   const noAnim = instant || !navPillReady;
   if (noAnim) pill.classList.add("no-anim");
   pill.classList.remove("off");
-  pill.style.width = active.offsetWidth + "px";
-  pill.style.height = active.offsetHeight + "px";
-  pill.style.top = active.offsetTop + "px";
-  pill.style.transform = `translateX(${active.offsetLeft}px)`;
+  pill.style.width = g.w + "px";
+  pill.style.height = g.h + "px";
+  pill.style.top = g.t + "px";
+  pill.style.transform = `translateX(${g.l}px)`;
   if (noAnim) { void pill.offsetWidth; requestAnimationFrame(() => { pill.classList.remove("no-anim"); navPillReady = true; }); }
 }
 function syncUniquePageIds(v){
@@ -99,6 +112,7 @@ function cancelWarm(){
 }
 function renderSoon(v){
   if (!PAGE_IDS.includes(v) || pageReady[v] || renderPending.has(v)) return;
+  if (deckScrolling) return; // Render after the deck settles so heavy pages never stall the snap animation.
   renderPending.add(v);
   requestAnimationFrame(() => {
     renderPending.delete(v);
@@ -120,6 +134,7 @@ function schedulePrewarm(){
   const step = () => {
     warmIdle = 0; warmRaf = 0; warmT = 0;
     if (token !== warmToken || !pagesBooted) return;
+    if (deckScrolling) { warmT = setTimeout(step, 120); return; }
     const next = queue.shift();
     if (next && next !== view && !pageReady[next] && pageEl(next)) renderPage(next);
     if (queue.length) scheduleNext();
@@ -133,7 +148,7 @@ function visiblePageIndex(){
   return Math.max(0, Math.min(DECK_IDS.length - 1, Math.round(c.scrollLeft / c.clientWidth)));
 }
 function jumpDeck(c, target){
-  // Programmatic tab switches jump instantly even though the deck uses CSS smooth scrolling for native snaps.
+  // Programmatic tab switches jump instantly; native snaps still animate the deck.
   try { c.scrollTo({left: target, behavior: "instant"}); } catch (_) {}
   if (Math.abs(c.scrollLeft - target) > 1) {
     const prev = c.style.scrollBehavior;
@@ -169,29 +184,41 @@ function navToSwipePage(v, settled){
     syncUniquePageIds(v);
   }
 }
+function queueDeckSettle(delay = 150){
+  clearTimeout(pageCommitT);
+  pageCommitT = setTimeout(() => { pageCommitT = 0; settlePageFromScroll(); }, delay);
+}
 function settlePageFromScroll(){
   clearTimeout(pageCommitT); pageCommitT = 0;
+  if (deckTouch) { queueDeckSettle(120); return; }
+  if (deckRaf) { cancelAnimationFrame(deckRaf); deckRaf = 0; }
   pagePreview = "";
   const v = PAGE_IDS[visiblePageIndex()];
+  deckScrolling = false;
   navToSwipePage(v, true);
   updateNavUI(view);
-  if (v === view) alignPagesToActive(true);
+  if (v === view) alignPagesToActive();
 }
-function onPagesScroll(){
+function processPagesScroll(){
+  deckRaf = 0;
   const v = PAGE_IDS[visiblePageIndex()];
-  if (pagesBooted && !pageReady[v]) renderSoon(v);
   if (v !== view) {
     // Preview the nav highlight while the page is moving; commit the active page once it settles.
     if (pagePreview !== v) { pagePreview = v; updateNavUI(v); }
   } else if (pagePreview) { pagePreview = ""; updateNavUI(view); }
-  clearTimeout(pageCommitT);
-  pageCommitT = setTimeout(settlePageFromScroll, 150);
+}
+function onPagesScroll(){
+  deckScrolling = true;
+  if (!deckRaf) deckRaf = requestAnimationFrame(processPagesScroll);
+  queueDeckSettle(150);
 }
 function setView(v, opts = {}){
   if (!PAGE_IDS.includes(v)) v = "home";
   pagesBooted = true;
   const prev = view;
   clearTimeout(pageCommitT); pageCommitT = 0; pagePreview = "";
+  if (deckRaf) { cancelAnimationFrame(deckRaf); deckRaf = 0; }
+  deckScrolling = false;
   if (v !== "report" && typeof closeRepDrawer === "function") closeRepDrawer({focus:false});
   if (v === "more" && prev !== "more") { SET.tab = "overview"; SET.q = ""; SET.jump = true; }
   view = v;
@@ -216,14 +243,10 @@ function setView(v, opts = {}){
   if (typeof wakePageScrollbar === "function") wakePageScrollbar(true);
   schedulePrewarm();
 }
-function alignPagesToActive(smooth){
+function alignPagesToActive(){
   const c = pagesEl(); if (!c || !DECK_IDS.includes(view)) return;
   const target = pageIndex(view) * c.clientWidth;
-  if (Math.abs(c.scrollLeft - target) <= 1) return;
-  if (smooth && typeof c.scrollTo === "function") {
-    try { c.scrollTo({left: target, behavior: "smooth"}); return; } catch (_) {}
-  }
-  jumpDeck(c, target);
+  if (Math.abs(c.scrollLeft - target) > 1) jumpDeck(c, target);
 }
 let pageObserver = null;
 function initPageObserver(){
@@ -246,13 +269,24 @@ function initPageObserver(){
   }, {root: c, rootMargin: "0px 100% 0px 100%", threshold: 0});
   DECK_IDS.forEach(id => { const el = pageEl(id); if (el) pageObserver.observe(el); });
 }
-window.addEventListener("resize", () => { cancelAnimationFrame(navRaf); navRaf = requestAnimationFrame(() => { moveNavPill(true); alignPagesToActive(); }); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveNavPill(true));
-window.addEventListener("load", () => moveNavPill(true));
+window.addEventListener("resize", () => { cancelAnimationFrame(navRaf); navRaf = requestAnimationFrame(() => { measureNavPill(); moveNavPill(true); alignPagesToActive(); }); });
+if (window.ResizeObserver) { const nav = $("#nav"); if (nav) new ResizeObserver(() => { measureNavPill(); moveNavPill(true); }).observe(nav); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measureNavPill(); moveNavPill(true); });
+window.addEventListener("load", () => { measureNavPill(); moveNavPill(true); });
 (function(){
   const c = pagesEl(); if (!c) return;
   c.addEventListener("scroll", onPagesScroll, {passive: true});
   c.addEventListener("scrollend", () => { if (pageCommitT) settlePageFromScroll(); });
+  const touchPointer = e => e.pointerType === "touch" || e.pointerType === "pen";
+  c.addEventListener("pointerdown", e => { if (touchPointer(e)) deckTouch = true; }, {passive: true});
+  const endDeckTouch = e => {
+    if (!touchPointer(e) || !deckTouch) return;
+    deckTouch = false;
+    if (deckScrolling) queueDeckSettle(150);
+  };
+  c.addEventListener("pointerup", endDeckTouch, {passive: true});
+  c.addEventListener("pointercancel", endDeckTouch, {passive: true});
+  window.addEventListener("blur", () => { deckTouch = false; });
 })();
 initPageObserver();
 function render(){
