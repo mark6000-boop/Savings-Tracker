@@ -11,7 +11,7 @@ async function migrate(){
     delete p.cat; await put("plans", p);
   }
   for (const c of new Set([...TX.map(t => t.cat), "General"]))
-    if (c && !PLANS.some(p => p.name === c)) { const p = {uid:uid(), name:c, date:"", target:0, notes:"", upd:Date.now()}; p.id = await put("plans", p); PLANS.push(p); }
+    if (c && !PLANS.some(p => p.name === c)) { const p = {uid:uid(), name:c, date:"", target:0, notes:"", minLock:0, upd:Date.now()}; p.id = await put("plans", p); PLANS.push(p); }
   for (const t of TX) if (!t.uid) { t.uid = uid(); await put("tx", t); }
 }
 const planOpts = sel => PLANS.filter(p => !p.closed || p.name === sel).map(p => `<option ${p.name === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("") + `<option value="__new">＋ New plan…</option>`;
@@ -434,7 +434,11 @@ async function healthChecks(){
   const bad = TX.filter(t => !(t.amount > 0) || Math.abs(t.amount * 100 - Math.round(t.amount * 100)) > 1e-6).length; add(bad ? "fail" : "ok", "Amounts are valid centavo values", bad ? bad + " invalid" : "All positive with 2 decimals");
   const uids = new Set(TX.map(t => t.uid)); add(uids.size === TX.length ? "ok" : "warn", "No duplicate entry IDs", `${TX.length - uids.size} duplicates among ${TX.length} entries`);
   const xs = {}; TX.filter(t => t.type === "Transfer").forEach(t => { (xs[t.xid || "x" + t.id] = xs[t.xid || "x" + t.id] || []).push(t); });
-  const badX = Object.values(xs).filter(g => g.length !== 2 || g[0].amount !== g[1].amount || g[0].dir === g[1].dir).length; add(badX ? "fail" : "ok", "Moves between plans are paired", badX ? badX + " unpaired" : "Every move has an in and an out");
+  const sumDir = (g, d) => r2(g.filter(x => x.dir === d).reduce((s, x) => s + x.amount, 0));
+  const badX = Object.values(xs).filter(g => {
+    const io = sumDir(g, "out"), ii = sumDir(g, "in");
+    return !g.some(x => x.dir === "out") || !g.some(x => x.dir === "in") || Math.abs(io - ii) > 0.005;
+  }).length; add(badX ? "fail" : "ok", "Moves between plans are paired", badX ? badX + " unpaired" : "Every move has an in and an out");
   const noEnv = TX.filter(t => t.type === "Withdrawal" && t.wid && !envOf(t.wid)).length; add(noEnv ? "fail" : "ok", "Withdrawals have their spending envelope", noEnv ? noEnv + " missing" : "All present");
   const envBad = ENV.filter(e => Math.abs(r2(TX.filter(t => t.wid === e.uid && t.type === "Withdrawal").reduce((x, t) => x + t.amount, 0)) - e.total) > 0.005).length; add(envBad ? "fail" : "ok", "Envelope totals match their withdrawals", envBad ? envBad + " differ" : "All match");
   const retBad = ENV.filter(e => Math.abs(r2(TX.filter(t => t.wid === e.uid && t.ret).reduce((x, t) => x + t.amount, 0)) - envRets(e)) > 0.005).length; add(retBad ? "fail" : "ok", "Returned money matches its deposits", retBad ? retBad + " differ" : "All match");

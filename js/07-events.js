@@ -33,7 +33,7 @@ document.addEventListener("click", async e => {
   if (t.closest("[data-set-back]")) { SET.tab = "overview"; SET.q = ""; SET.jump = true; SET.focus = "#set-tab-overview"; return renderMore(); }
   const qk = t.closest("[data-quick]"); if (qk) { addState().type = qk.dataset.quick; return setView("add"); }
   const tx = t.closest("[data-tx]"); if (tx) return txSheet(TX.find(x => x.id === +tx.dataset.tx));
-  const pl = t.closest("[data-plan]"); if (pl) return planSheet(PLANS.find(x => x.id === +pl.dataset.plan));
+  const pl = t.closest("[data-plan]"); if (pl) return openPlanBreakdown(+pl.dataset.plan);
   const cu = t.closest("[data-cu]");
   if (cu) {
     const i = cu.dataset.cu.indexOf(":"), k = cu.dataset.cu.slice(0, i), v = cu.dataset.cu.slice(i + 1);
@@ -66,12 +66,27 @@ document.addEventListener("click", async e => {
   const rtab = t.closest("[data-reptab]"); if (rtab) { REP.tab = rtab.dataset.reptab; return renderReport(); }
   const tp = t.closest("[data-tpl]"); if (tp) { REP.cfg = {...CFG0, ...REP.tpl[+tp.dataset.tpl].cfg}; REP.res = true; REP.drawer = false; renderReport(); closeRepDrawer(); return; }
   const td = t.closest("[data-tpldel]"); if (td) { REP.tpl.splice(+td.dataset.tpldel, 1); await put("kv", {k:"reports", v:REP.tpl}); return renderReport(); }
-  const ym = t.closest("[data-ym]"); if (ym) { logFilter = {who:"all", type:"all", q:"", ym:ym.dataset.ym, plan:"all", amtMin:"", amtMax:""}; return setView("log"); }
-  if (t.closest("#logFiltersToggle") && view === "log") { logFiltersOpen = !logFiltersOpen; return renderLog(); }
-  if (t.closest("[data-clearym]")) { logFilter.ym = ""; return renderLog(); }
-  const who = t.closest("[data-who]"); if (who && view === "log") { logFilter.who = who.dataset.who; return renderLog(); }
-  const ty = t.closest("[data-type]"); if (ty && view === "log") { logFilter.type = ty.dataset.type; return renderLog(); }
-  if (t.closest("[data-lclear]") && view === "log") { logFilter = {who:"all", type:"all", q:"", ym:"", plan:"all", amtMin:"", amtMax:""}; return renderLog(); }
+  const ym = t.closest("[data-ym]"); if (ym) { logFilter = freshLogFilter(); logFilter.ym = ym.dataset.ym; return setView("log"); }
+  if (t.closest("#logFiltersToggle") && view === "log") { logFiltersOpen = !logFiltersOpen; return renderLog("#logFiltersToggle"); }
+  if (t.closest("[data-clearym]") && view === "log") { logFilter.ym = ""; return renderLog(logFiltersOpen ? "#logYm" : "#logFiltersToggle"); }
+  const fperson = t.closest('.fchip-strip [data-fperson]');
+  if (fperson && view === "log") {
+    const v = fperson.dataset.fperson; toggleFilterValue(logFilter, "who", v);
+    return renderLog(`.fchip-strip [data-fperson="${v}"]`);
+  }
+  const ftype = t.closest('.fchip-strip [data-ftype]');
+  if (ftype && view === "log") {
+    const v = ftype.dataset.ftype; toggleFilterValue(logFilter, "type", v);
+    return renderLog(`.fchip-strip [data-ftype="${v}"]`);
+  }
+  const fplan = t.closest('.fchip-strip [data-fplan]');
+  if (fplan && view === "log") { logFilter.plan = "all"; return renderLog(logFiltersOpen ? "#logPlan" : "#logFiltersToggle"); }
+  const fclear = t.closest('.fchip-strip [data-fclear="log"]');
+  if (fclear && view === "log") {
+    logFilter.who = []; logFilter.type = []; logFilter.plan = "all";
+    return renderLog(".fchip-strip [data-fperson]");
+  }
+  if (t.closest("[data-lreset]") && view === "log") { logFilter = freshLogFilter(); return renderLog("#q"); }
   const sc = t.closest("[data-sec]");
   if (sc) {
     const [m, p] = sc.dataset.sec.split(":");
@@ -157,7 +172,7 @@ document.addEventListener("click", async e => {
       await takeSnapshot("before erase");
       await clearStore("tx"); await clearStore("plans"); await clearStore("sec"); await clearStore("kv"); await clearStore("env"); await clearStore("rcpt"); ENV = [];
       S = {...DEFAULTS}; AUTH = {}; secTail = undefined; renderAdd.st = null; NOTIFS = {list:[], fired:{}, base:false}; REP = {cfg:{...CFG0}, res:true, secMore:false, tpl:[], tab:"build", drawer:false};
-      logFilter = {who:"all", type:"all", q:"", ym:"", plan:"all", amtMin:"", amtMax:""};
+      logFilter = freshLogFilter();
       logFiltersOpen = false;
       await loadAll(); await logSec("erased", "", "All data was erased"); applyTheme(); setView("home"); toast("All data erased");
     }
@@ -184,13 +199,14 @@ document.addEventListener("change", async e => { if (e.target.dataset.pcol) { S.
   if (e.target.id === "rcDays") { S.rcDays = Math.max(1, parseInt(e.target.value) || 3); await saveSettings(); }
   if (e.target.id === "rPeriod") { $("#rCustom").style.display = e.target.value === "custom" ? "" : "none"; repSyncSummary(); }
   else if (["rGroup", "rFrom", "rTo"].includes(e.target.id)) repSyncSummary();
-  if (view === "log" && e.target.id === "logPlan") { logFilter.plan = e.target.value; return renderLog(); }
-  if (view === "log" && e.target.id === "logYm") { logFilter.ym = e.target.value; return renderLog(); }
-  if (view === "log" && e.target.id === "logMin") { logFilter.amtMin = e.target.value.trim(); return renderLog(); }
-  if (view === "log" && e.target.id === "logMax") { logFilter.amtMax = e.target.value.trim(); return renderLog(); } });
+  if (view === "log" && e.target.id === "logPlan") { logFilter.plan = e.target.value; return renderLog("#logPlan"); }
+  if (view === "log" && e.target.id === "logYm") { logFilter.ym = e.target.value; return renderLog("#logYm"); }
+  if (view === "log" && e.target.id === "logMin") { logFilter.amtMin = e.target.value.trim(); return renderLog("#logMin"); }
+  if (view === "log" && e.target.id === "logMax") { logFilter.amtMax = e.target.value.trim(); return renderLog("#logMax"); } });
 $("#fileCsv").addEventListener("change", e => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ""; });
 $("#fileIn").addEventListener("change", e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ""; });
 window.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches('[data-plan][role="button"]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === "Escape" && REP.drawer) { e.preventDefault(); closeRepDrawer(); return; }
   if (e.key === "Tab" && REP.drawer) { trapRepDrawerFocus(e); return; }
   if (e.key === "Escape") closeSheet();

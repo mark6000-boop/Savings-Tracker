@@ -13,6 +13,7 @@ Run `tests/run-all.sh` (Linux or macOS; needs node, python3, `npm i playwright`,
 | s9 | Encrypted files, lock screen, undo, health check, privacy page, photo purge, labels |
 | s10 | 10,000 entries: exact totals, speed, contrast of every color theme |
 | s11 | Whole app under the strict Content-Security-Policy |
+| s12 | Proportional move attribution (asymmetric example, centavo rounding, equal fallback, undo/delete), deposit locks, plan floor, blocked over-available withdrawals/outbound moves, security-log events, legacy migration, sync and backup round trips |
 
 ## Before each release
 1. Update `APP_VERSION` in `index.html` and `CHANGELOG.md`.

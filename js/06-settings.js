@@ -253,10 +253,17 @@ async function maybeBackup(){
   finally { bakBusy = false; }
 }
 async function exportSync(){
-  const rows = [["Record", "UID", "Timestamp", "Date", "PersonKey", "Person", "Type", "Amount", "Plan", "Note", "ApprovedBy", "ApprovalData", "Direction", "TransferID"]];
-  PLANS.forEach(p => rows.push(["PLAN", p.uid, p.upd || 0, p.date || "", "", "", p.closed ? "Closed" : "", (Number(p.target) || 0).toFixed(2), p.name, p.notes || "", "", "", "", ""]));
-  TX.slice().reverse().forEach(t => rows.push(["ENTRY", t.uid, t.ts, isoLocal(t.ts), t.person, nameOf(t.person), t.type, t.amount.toFixed(2), t.cat, t.note || "", apprText(t.appr),
-    Object.entries(t.appr || {}).filter(([k]) => /^p\d+$/.test(k)).map(([k, v]) => k + ":" + v).join(";"), t.dir || "", t.xid || ""]));
+  const rows = [["Record", "UID", "Timestamp", "Date", "PersonKey", "Person", "Type", "Amount", "Plan", "Note", "ApprovedBy", "ApprovalData", "Direction", "TransferID", "MovedBy", "Locked", "LockedAmount", "MinLock"]];
+  PLANS.forEach(p => {
+    const floor = planFloorOf(p);
+    rows.push(["PLAN", p.uid, p.upd || 0, p.date || "", "", "", p.closed ? "Closed" : "", (Number(p.target) || 0).toFixed(2), p.name, p.notes || "", "", "", "", "", "", "", "", floor.toFixed(2)]);
+  });
+  TX.slice().reverse().forEach(t => {
+    const la = t.type === "Deposit" ? txLockedAmount(t) : 0;
+    rows.push(["ENTRY", t.uid, t.ts, isoLocal(t.ts), t.person, nameOf(t.person), t.type, t.amount.toFixed(2), t.cat, t.note || "", apprText(t.appr),
+      Object.entries(t.appr || {}).filter(([k]) => /^p\d+$/.test(k)).map(([k, v]) => k + ":" + v).join(";"), t.dir || "", t.xid || "",
+      t.movedBy || "", la > 0.004 ? "yes" : "", la > 0.004 ? la.toFixed(2) : "", ""]);
+  });
   if (!(await downloadCsv(`savings-sync-${stamp()}.csv`, rows, true))) return; S.lastExport = Date.now(); saveSettings(); toast("Sync file exported");
 }
 async function importCsv(file){
@@ -271,8 +278,9 @@ async function importCsv(file){
   const fileUids = new Set(rows.slice(1).map(r => col(r, "uid")).filter(Boolean));
   TX.filter(t => !fileUids.has(t.uid)).forEach(t => keyN.set(mkKey(t), (keyN.get(mkKey(t)) || 0) + 1));
   const newTx = [], plansIn = [], newPpl = {}; let dup = 0, bad = 0;
+  const hasMinLockCol = H.includes("minlock");
   for (const r of rows.slice(1)) {
-    if (col(r, "record").toUpperCase() === "PLAN") { plansIn.push({uid:col(r, "uid"), name:col(r, "plan"), target:validAmount(col(r, "amount").replace(/[^0-9.]/g, "")) || 0, date:col(r, "date"), notes:col(r, "note"), upd:Number(col(r, "timestamp")) || 0, closed:/^c/i.test(col(r, "type"))}); continue; }
+    if (col(r, "record").toUpperCase() === "PLAN") { plansIn.push({uid:col(r, "uid"), name:col(r, "plan"), target:validAmount(col(r, "amount").replace(/[^0-9.]/g, "")) || 0, date:col(r, "date"), notes:col(r, "note"), upd:Number(col(r, "timestamp")) || 0, closed:/^c/i.test(col(r, "type")), minLock:hasMinLockCol ? Math.max(0, validAmount(col(r, "minlock").replace(/[^0-9.-]/g, "")) || 0) : 0}); continue; }
     let person = col(r, "personkey");
     if (!/^p\d+$/.test(person)) { const nm = col(r, "person").toLowerCase(); person = (S.ids || []).find(p => nameOf(p).toLowerCase() === nm) || ""; }
     else if (!(S.ids || []).includes(person)) newPpl[person] = col(r, "person") || ("Person " + person.slice(1));
@@ -284,7 +292,20 @@ async function importCsv(file){
     const cat = col(r, "plan", "category") || "General";
     if (!person || !type || !amount || !isFinite(ts)) { bad++; continue; }
     const u = col(r, "uid"), t = {uid:u || uid(), ts, person, type, amount, cat, note:col(r, "note")};
-    if (type === "Transfer") { const dr = col(r, "direction"); t.dir = /^o/i.test(dr) ? "out" : /^i/i.test(dr) ? "in" : /^\s*[-−]/.test(ra) ? "out" : "in"; const x = col(r, "transferid"); if (x) t.xid = x; }
+    if (type === "Transfer") {
+      const dr = col(r, "direction"); t.dir = /^o/i.test(dr) ? "out" : /^i/i.test(dr) ? "in" : /^\s*[-−]/.test(ra) ? "out" : "in";
+      const x = col(r, "transferid"); if (x) t.xid = x;
+      let mb = col(r, "movedby");
+      if (mb && !/^p\d+$/.test(mb)) { const nm = mb.toLowerCase(); mb = (S.ids || []).find(p => nameOf(p).toLowerCase() === nm) || ""; }
+      if (/^p\d+$/.test(mb)) t.movedBy = mb;
+    }
+    if (type === "Deposit") {
+      const la = validAmount(col(r, "lockedamount").replace(/[^0-9.]/g, ""));
+      const lf = /^(yes|true|1|y)$/i.test(col(r, "locked"));
+      if (la > 0) { t.locked = true; t.lockedAmount = Math.min(amount, la); }
+      else if (lf) { t.locked = true; t.lockedAmount = amount; }
+      else { t.locked = false; t.lockedAmount = 0; }
+    }
     const ad = col(r, "approvaldata");
     if (type !== "Deposit" && ad) { const a = Object.fromEntries(ad.split(";").map(x => x.split(":")).filter(x => /^p\d+$/.test(x[0]))); if (Object.keys(a).length) t.appr = a; }
     const k = mkKey(t);
@@ -292,7 +313,7 @@ async function importCsv(file){
     if (keyN.get(k) > 0) { keyN.set(k, keyN.get(k) - 1); dup++; continue; }
     haveUid.add(t.uid); newTx.push(t);
   }
-  const blank = q => !Number(q.target) && !q.date && !q.notes && !q.closed;
+  const blank = q => !Number(q.target) && !q.date && !q.notes && !q.closed && !Number(q.minLock);
   const wins = (p, q) => p.upd > (q.upd || 0) || (blank(q) && !blank(p));
   const findPlan = p => PLANS.find(q => (p.uid && q.uid === p.uid) || q.name.toLowerCase() === p.name.toLowerCase());
   const pNew = plansIn.filter(p => p.name && !findPlan(p)).length, pUpd = plansIn.filter(p => { const q = p.name && findPlan(p); return q && wins(p, q); }).length;
@@ -312,12 +333,12 @@ async function importCsv(file){
     if (Object.keys(newPpl).length) { await saveSettings(); await saveAuth(); }
     for (const p of plansIn) {
       if (!p.name) continue; let q = findPlan(p);
-      if (!q) { q = {uid:p.uid || uid(), name:p.name, target:p.target, date:p.date, notes:p.notes, upd:p.upd || Date.now(), closed:p.closed}; q.id = await put("plans", q); PLANS.push(q); }
-      else { if (p.uid && !q.uid) q.uid = p.uid; if (wins(p, q)) { q.target = p.target; q.date = p.date; q.notes = p.notes; q.upd = p.upd; q.closed = p.closed; } await put("plans", q); }
+      if (!q) { q = {uid:p.uid || uid(), name:p.name, target:p.target, date:p.date, notes:p.notes, upd:p.upd || Date.now(), closed:p.closed, minLock:p.minLock || 0}; q.id = await put("plans", q); PLANS.push(q); }
+      else { if (p.uid && !q.uid) q.uid = p.uid; if (wins(p, q)) { q.target = p.target; q.date = p.date; q.notes = p.notes; q.upd = p.upd; q.closed = p.closed; if (hasMinLockCol) q.minLock = p.minLock || 0; } await put("plans", q); }
     }
     for (const t of newTx) {
       let q = PLANS.find(p => p.name.toLowerCase() === t.cat.toLowerCase());
-      if (!q) { q = {uid:uid(), name:t.cat, target:0, date:"", notes:"", upd:Date.now()}; q.id = await put("plans", q); PLANS.push(q); }
+      if (!q) { q = {uid:uid(), name:t.cat, target:0, date:"", notes:"", minLock:0, upd:Date.now()}; q.id = await put("plans", q); PLANS.push(q); }
       t.cat = q.name; await put("tx", t);
     }
     TX = sortTx(await getAll("tx")); PLANS = await getAll("plans");

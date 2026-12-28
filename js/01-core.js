@@ -40,8 +40,10 @@ const DEFAULTS = {
 let S = {...DEFAULTS};
 let TX = [], PLANS = [], SEC = [], AUTH = {p1:{}, p2:{}};
 let view = "home";
-let logFilter = {who:"all", type:"all", q:"", ym:"", plan:"all", amtMin:"", amtMax:""};
+const freshLogFilter = () => ({who:[], type:[], q:"", ym:"", plan:"all", amtMin:"", amtMax:""});
+let logFilter = freshLogFilter();
 let logFiltersOpen = false;
+let BD = null;
 const CFG0 = {title:"Savings report", period:"year", from:"", to:"", who:"all", type:"all", plans:[], min:"", max:"", q:"", group:"month", sort:"new", chart:true, totals:true, detail:false, seclog:false, cols:["date","person","type","plan","note","amount"]};
 let back = {v:"home", y:0};
 let ENV = [];
@@ -85,13 +87,15 @@ async function loadAll(){
   else {
     S.v3 = 1; await saveSettings();
     for (const n of ["General", "Weekly Savings", "Future Travel", "Future Date"])
-      await put("plans", {uid:uid(), name:n, date:"", target:0, notes:"", upd:Date.now()});
+      await put("plans", {uid:uid(), name:n, date:"", target:0, notes:"", minLock:0, upd:Date.now()});
   }
   const au = kv.find(x => x.k === "auth");
   AUTH = au ? au.v : {}; for (const p of (S.ids || ["p1", "p2"])) A(p);
   TX = sortTx(await getAll("tx"));
   PLANS = await getAll("plans");
   if (!S.v3) { await migrate(); S.v3 = 1; await saveSettings(); TX = sortTx(TX); }
+  // Legacy plans and entries have no lock fields; read them as unlocked / zero floor without rewriting every record.
+  for (const p of PLANS) if (p.minLock == null) p.minLock = 0;
   const nt = kv.find(x => x.k === "notifs"); NOTIFS = nt ? nt.v : {list:[], fired:{}, base:false};
   secTail = undefined; ENV = await getAll("env");
   const rt = kv.find(x => x.k === "reports"); REP.tpl = rt ? rt.v : [];
@@ -141,6 +145,70 @@ const allName = () => people().length > 2 ? "Everyone" : "Both";
 const needOf = n => n <= 2 ? n : Math.floor(n * 0.7 + 0.5);
 const splitAmt = (total, ids) => { const c = Math.round(total * 100), b = Math.floor(c / ids.length); return ids.map((p, i) => [p, (b + (i === 0 ? c - b * ids.length : 0)) / 100]); };
 const colorOf = p => p === "p1" ? "var(--p1)" : p === "p2" ? "var(--p2)" : ((S.pc && S.pc[p]) || defHex(p));
+
+/* ---------- Deposit locks, withdrawal floor and proportional move shares ---------- */
+const centsOf = n => Math.round((Number(n) || 0) * 100);
+const fromCents = c => c / 100;
+const planFloorOf = p => Math.max(0, Number(p && p.minLock) || 0);
+function txLockedAmount(t){
+  if (!t || t.type !== "Deposit") return 0;
+  const amt = Math.max(0, centsOf(t.amount)), la = centsOf(t.lockedAmount);
+  if (!(la > 0)) return t.locked ? fromCents(amt) : 0;
+  return fromCents(Math.min(amt, la));
+}
+const isLockedDeposit = t => txLockedAmount(t) > 0.004;
+function planLockInfo(planOrName){
+  const name = typeof planOrName === "string" ? planOrName : (planOrName && planOrName.name) || "";
+  const p = (typeof planOrName === "object" && planOrName) || PLANS.find(x => x.name === name) || null;
+  const balance = net(TX.filter(t => t.cat === name));
+  let lockedDepositsC = 0, lockedCount = 0;
+  for (const t of TX) if (t.cat === name && t.type === "Deposit") {
+    const la = centsOf(txLockedAmount(t));
+    if (la > 0) { lockedDepositsC += la; lockedCount++; }
+  }
+  const planFloorC = centsOf(planFloorOf(p)), lockedC = Math.max(lockedDepositsC, planFloorC);
+  return {
+    balance, lockedDeposits: fromCents(lockedDepositsC), lockedDepositCount: lockedCount, planFloor: fromCents(planFloorC),
+    lockedAmount: fromCents(lockedC), availableToWithdraw: fromCents(Math.max(0, centsOf(balance) - lockedC))
+  };
+}
+/* Split totalCents across integer weights using largest-remainder rounding; the result always sums exactly to totalCents. */
+function apportionCents(totalCents, weights){
+  const ws = weights.map(w => Math.max(0, Math.round(Number(w) || 0)));
+  const sum = ws.reduce((a, b) => a + b, 0);
+  if (totalCents <= 0 || sum <= 0) return ws.map(() => 0);
+  const raw = ws.map(w => totalCents * w / sum), base = raw.map(Math.floor);
+  const rem = totalCents - base.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, i) => [v - base[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; k < rem; k++) base[order[k % order.length][1]]++;
+  return base;
+}
+/* Positive net contribution weights (deposits minus withdrawals/outbound moves plus inbound moves) for a plan. */
+function planContributorWeights(planName){
+  const by = new Map();
+  for (const t of TX) if (t.cat === planName && t.person) by.set(t.person, (by.get(t.person) || 0) + centsOf(signed(t)));
+  const order = [...(S.ids || ["p1", "p2"])];
+  for (const p of [...by.keys()].sort()) if (!order.includes(p)) order.push(p);
+  const out = [];
+  for (const p of order) { const c = by.get(p) || 0; if (c > 0) out.push({person:p, cents:c}); }
+  return out;
+}
+function moveShares(planName, amount, fallbackIds){
+  const totalCents = centsOf(amount);
+  if (!(totalCents > 0)) return {source:"none", shares:[]};
+  let weights = planContributorWeights(planName), source = "ratio";
+  if (!weights.length) {
+    source = "equal";
+    const ids = (fallbackIds && fallbackIds.length ? fallbackIds : ((S.ids && S.ids.length) ? S.ids : people()));
+    const list = [...new Set(ids.filter(Boolean))];
+    const seen = [...new Set(TX.map(t => t.person).filter(Boolean))];
+    const all = [...new Set([...list, ...seen])];
+    weights = (all.length ? all : ["p1"]).map(p => ({person:p, cents:1}));
+  }
+  const cs = apportionCents(totalCents, weights.map(w => w.cents)), shares = [];
+  weights.forEach((w, i) => { if (cs[i] > 0) shares.push([w.person, fromCents(cs[i])]); });
+  return {source, shares};
+}
 /* Per-person net for a set of entries (negatives are shown as zero in the bar). */
 function splitParts(match){
   const by = {};
@@ -167,18 +235,32 @@ function toast(msg){
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2400);
 }
 let sheetOnClose = null;
-function openSheet(html, onClose){
+function openSheet(html, onClose, opts = {}){
   hideSplitTip();
+  if (BD && !opts.keepBd) BD = null;
   sheetOnClose = onClose || null;
-  $("#sheet").onclick = null;
-  $("#sheet").innerHTML = html;
-  enhanceBento($("#sheet"));
-  $("#sheetBg").classList.add("show");
-  a11y($("#sheet")); setTimeout(() => { const f = $("#sheet").querySelector("input:not([type=file]),select,button"); if (f && !$("#sheet").contains(document.activeElement)) f.focus({preventScroll:true}); }, 60);
+  const sheet = $("#sheet"), bg = $("#sheetBg");
+  sheet.onclick = null;
+  sheet.onkeydown = null;
+  if (opts.label) sheet.setAttribute("aria-label", opts.label); else sheet.removeAttribute("aria-label");
+  const cls = opts.cls ? " " + opts.cls : "";
+  bg.className = "sheet-bg" + cls;
+  sheet.className = "sheet" + cls;
+  sheet.innerHTML = html;
+  enhanceBento(sheet);
+  bg.classList.add("show");
+  a11y(sheet); setTimeout(() => { if (!bg.classList.contains("show")) return; const f = sheet.querySelector("input:not([type=file]),select,button"); if (f && !sheet.contains(document.activeElement)) f.focus({preventScroll:true}); }, 60);
 }
 function closeSheet(){
-  $("#sheetBg").classList.remove("show");
+  const bg = $("#sheetBg"), sheet = $("#sheet");
+  bg.classList.remove("show");
+  BD = null;
   const f = sheetOnClose; sheetOnClose = null; if (f) f();
+  sheet.onclick = null;
+  sheet.onkeydown = null;
+  sheet.className = "sheet";
+  bg.className = "sheet-bg";
+  sheet.removeAttribute("aria-label");
 }
 $("#sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); });
 const PALS = [["teal", "Teal", "🌿"], ["rose", "Rose", "🌸", ["#db2777", "#fff", "#fce7f3", "#fdf4f8"], ["#f472b6", "#3b0a24", "#3a1a2b", "#1a0f15", "#251720"]],
@@ -220,7 +302,11 @@ const ICO = {
   download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
   sparkles: '<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18.5 14.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
-  chev: '<path d="m9 6 6 6-6 6"/>'
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  down: '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
+  swap: '<path d="M4 8h15M15.5 4.5 19 8l-3.5 3.5M20 16H5M8.5 12.5 5 16l3.5 3.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>'
 };
 const ico = (name, cls = "") => `<svg class="ic${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name] || ""}</svg>`;
 function applyTheme(){

@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2.1.0
+- Move funds now splits proportionally by contributor history using centavo-safe rounding (equal split fallback when no history), keeps each person's total unchanged, and treats "Who is moving it" as audit-only actor metadata shown as Move Out / Move In with "by <person>" in Logbook and Plan Breakdown transactions.
+- Deposit locks (full or partial peso amount) and per-plan minimum withdrawal floors with `Locked` and `Available to withdraw` shown in Plan Breakdown, Logbook badges, withdrawal form and move sheet. Withdrawals and outbound moves that would dip below the locked amount are blocked with the maximum available amount; lock, unlock and floor changes are logged in the security log.
+- Legacy plans/deposits default to unlocked and zero floor without changing balances. Backups, sync CSV export/import and old-format CSV imports preserve lock metadata or default it safely.
 - Optional passphrase encryption (AES-256-GCM) for backup and sync files; encrypted files import with the passphrase.
 - Privacy and protection card: privacy notice with data inventory, auto-lock, recent-apps cover, delete old receipt photos.
 - Data health check (balances, pairing, envelopes, log chain, photo fingerprints, backups, storage, errors) and an error log.

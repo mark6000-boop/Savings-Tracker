@@ -96,6 +96,14 @@ Organize funds into individual plans and envelopes to maintain clear allocation 
 
 Financial calculations use exact decimal or centavo-based arithmetic to avoid floating-point inaccuracies and preserve accurate balances over time.
 
+**Proportional Move Attribution**
+
+Moving funds between plans splits the moved amount by each person's net contribution to the source plan (deposits minus withdrawals). Shares are rounded to the centavo so outbound and inbound shares match exactly, the moved total sums to the amount entered, and each person's overall savings stay unchanged. When a source has no contributor history, the amount splits equally across people instead of defaulting to the mover. "Who is moving it" is audit metadata only: entries show **Move Out** / **Move In** with **by \<person\>** in the Logbook and Plan Breakdown → Transactions.
+
+**Deposit Locks & Withdrawal Floor**
+
+Protect a deposit in full or for a chosen peso amount when adding it, or lock/unlock it later from its entry. A plan can also set a minimum withdrawal floor in Edit Plan. Each plan computes `Locked` and `Available to withdraw` from the larger of its active locked deposits or plan floor, shown on Plan Breakdown, the withdrawal form, and the Logbook. Withdrawals and outbound moves that would take a plan below its locked amount are blocked with the maximum amount available; locked money must be unlocked or the plan floor lowered first. Lock, unlock, and floor changes are written to the security log. Legacy plans and deposits open unlocked with a zero floor and keep their balances, and lock metadata travels through backups and sync files.
+
 **Financial Health Check**
 
 Built-in diagnostics help verify:
@@ -217,6 +225,9 @@ These principles guide the project's focus on reliability, usability, privacy, m
 ## 📝 Changelog
 
 ### 2.1.0
+- Move funds splits proportionally by contributor history with centavo-exact shares (equal split fallback when no history); "Who is moving it" is audit-only actor metadata shown as Move Out / Move In with "by <person>" in Logbook and Plan Breakdown transactions.
+- Deposit locks (full or partial peso amount) and per-plan minimum withdrawal floors with Locked / Available to withdraw shown on Plan Breakdown, Logbook badges, withdrawal form and move sheet. Withdrawals and outbound moves that would dip below the locked amount are blocked with the maximum available amount; lock, unlock and floor changes are logged in the security log.
+- Legacy plans and deposits default to unlocked / zero floor without changing balances; backups, sync CSV export/import and old-format CSV imports preserve lock metadata or apply safe defaults.
 - Optional passphrase encryption (AES-256-GCM) for backup and sync files; encrypted files import with the passphrase.
 - Privacy and protection: privacy notice with data inventory, auto-lock, recent-apps cover, and deleting old receipt photos.
 - Data health check (balances, pairing, envelopes, log chain, photo fingerprints, backups, storage, errors) and an error log.

@@ -1,19 +1,55 @@
 "use strict";
 /* ---------- Writing transactions ---------- */
-async function addTx({who, type, amount, cat, note, appr, wid}){
+async function addTx({who, type, amount, cat, note, appr, wid, lockAmount}){
   const ts = Date.now();
   let parts;
   if (who === "both") parts = S.bothMode === "split" ? splitAmt(amount, people()) : people().map(p => [p, amount]);
   else parts = [[who, amount]];
   const ids = [];
-  for (const [p, a] of parts) {
+  const depTotalC = parts.reduce((s, x) => s + centsOf(x[1]), 0);
+  const lockC = type === "Deposit" ? Math.min(Math.max(0, centsOf(lockAmount)), depTotalC) : 0;
+  const lockParts = lockC > 0 ? apportionCents(lockC, parts.map(x => centsOf(x[1]))) : [];
+  for (let i = 0; i < parts.length; i++) {
+    const [p, a] = parts[i];
     const rec = {uid:uid(), ts, person:p, type, amount:a, cat, note, ...(wid ? {wid} : {})};
+    if (type === "Deposit") {
+      const lc = Math.min(lockParts[i] || 0, centsOf(a));
+      rec.locked = lc > 0; rec.lockedAmount = fromCents(lc);
+    }
     if (type === "Withdrawal" && appr && !appr.skipped) rec.appr = appr;
     ids.push(await put("tx", rec));
   }
   TX = sortTx(await getAll("tx"));
+  if (lockC > 0) await logSec("deposit_lock", who === "both" ? "" : who, `${money(fromCents(lockC))} locked on a deposit to ${cat}${ids.length ? ` (#${ids.join(", #")})` : ""}`);
   if (typeof invalidateOtherPages === "function") invalidateOtherPages("add");
   addTx.last = ids; return r2(parts.reduce((s, x) => s + x[1], 0));
+}
+/* Lock part or all of an existing deposit (amount 0 unlocks it). Logged to the security log. */
+async function updateDepositLock(t, amount){
+  if (!t || t.type !== "Deposit") return false;
+  const prevC = centsOf(txLockedAmount(t)), maxC = Math.max(0, centsOf(t.amount));
+  const nextC = Math.max(0, Math.min(maxC, centsOf(amount)));
+  if (nextC <= 0) return clearDepositLock(t);
+  if (prevC === nextC) return false;
+  const prev = fromCents(prevC);
+  t.locked = true; t.lockedAmount = fromCents(nextC);
+  await put("tx", t);
+  TX = sortTx(await getAll("tx"));
+  if (nextC < prevC) await logSec("deposit_unlock", t.person, `Deposit #${t.id} in ${t.cat}: lock reduced from ${money(prev)} to ${money(t.lockedAmount)}`);
+  else await logSec("deposit_lock", t.person, prevC > 0
+    ? `Deposit #${t.id} in ${t.cat}: lock changed from ${money(prev)} to ${money(t.lockedAmount)}`
+    : `${money(t.lockedAmount)} of deposit #${t.id} (${money(t.amount)}) locked in ${t.cat}`);
+  return true;
+}
+async function clearDepositLock(t){
+  if (!t || t.type !== "Deposit") return false;
+  const prev = txLockedAmount(t);
+  if (!(prev > 0.004)) return false;
+  t.locked = false; t.lockedAmount = 0;
+  await put("tx", t);
+  TX = sortTx(await getAll("tx"));
+  await logSec("deposit_unlock", t.person, `${money(prev)} unlocked on deposit #${t.id} in ${t.cat}; now available to withdraw or move`);
+  return true;
 }
 
 /* ---------- Withdrawal envelopes, receipts, audit ---------- */

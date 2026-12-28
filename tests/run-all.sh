@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 mkdir -p /tmp/e2e && cp tests/r.png /tmp/e2e/r.png
 python3 tests/srv.py "$PWD" & SRV=$!; sleep 1
 fail=0
-for f in t t2 s1 s3 s4 s5 s6 s7 s8 s9 s10; do
+for f in t t2 s1 s3 s4 s5 s6 s7 s8 s9 s10 s12; do
   out=$(node tests/$f.js 2>&1); echo "== $f: $(echo "$out" | grep -c PASS) passed, $(echo "$out" | grep -c 'FAIL\|PAGEERR') failed"
   echo "$out" | grep 'FAIL\|PAGEERR'; [ -n "$(echo "$out" | grep 'FAIL\|PAGEERR')" ] && fail=1
 done
