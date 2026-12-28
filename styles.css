@@ -1,8 +1,8 @@
 
 @font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(assets/fonts/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-stretch:100%;font-display:swap;src:url(assets/fonts/instrument-sans-latin.woff2) format("woff2")}
-/* Global offline plasma background canvas (drawn by plasma-bg.js) */
-#plasmaBg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;background:#060010;display:block}
+/* Global obsidian background: deep emerald/slate ambient glow with a faint dot grid */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#090b0d;background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px),radial-gradient(circle at 20% 0%,rgba(16,185,129,.14),transparent 45%),radial-gradient(circle at 85% 20%,rgba(51,65,85,.18),transparent 40%),radial-gradient(circle at 50% 100%,rgba(15,23,42,.35),transparent 50%);background-size:24px 24px,100% 100%,100% 100%,100% 100%}
 :root{
   --bg:#f4f6f5; --card:#ffffff; --ink:#14201e; --muted:#5d6d69; --line:#e1e8e6;
   --accent:#0f766e; --accent-ink:#ffffff; --p1:#e11d74; --p2:#2563eb;
@@ -94,7 +94,7 @@ html[data-pal="cocoa"][data-theme="dark"]{
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html{height:100%;background:#060010;-webkit-text-size-adjust:100%;scrollbar-width:none;overflow:hidden}
+html{height:100%;background:#090b0d;-webkit-text-size-adjust:100%;scrollbar-width:none;overflow:hidden}
 html::-webkit-scrollbar{display:none}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:var(--ink);font:400 15.5px/1.55 var(--font,system-ui,sans-serif);padding-top:env(safe-area-inset-top);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,h2,h3,p{margin:0}
@@ -108,7 +108,7 @@ svg{flex:none}
 
 /* Header and navigation */
 header.top{position:relative;flex:none;top:auto;z-index:25;width:100%;max-width:1120px;margin:0 auto;padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;border-bottom:1px solid transparent;transition:border-color .25s ease}
-header.top::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none;background:rgba(6,0,16,.55);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);opacity:0;transition:opacity .25s ease}
+header.top::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none;background:rgba(9,11,13,.62);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);opacity:0;transition:opacity .25s ease}
 header.top.scrolled{border-bottom-color:rgba(255,255,255,.06)}
 header.top.scrolled::before{opacity:1}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -134,7 +134,7 @@ header.top .sub{font:500 12.5px/1.3 var(--font);color:var(--muted);margin-top:2p
 }
 /* Floating pill dock: bottom on mobile/tablet, top-centre on desktop */
 nav.bottom{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;transform:translateX(-50%);width:min(calc(100% - 24px),430px);display:flex;align-items:center;gap:2px;padding:8px 6px;border:1px solid var(--nav-line);border-radius:9999px;background:var(--nav-bg);box-shadow:none}
-nav.bottom::before{content:"";position:absolute;top:-78px;bottom:calc(-14px - env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:100vw;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,transparent 0%,rgba(6,0,16,.10) 24%,rgba(6,0,16,.28) 52%,rgba(6,0,16,.58) 78%,rgba(6,0,16,.72) 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.18) 24%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.9) 78%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.18) 24%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.9) 78%,#000 100%)}
+nav.bottom::before{content:"";position:absolute;top:-78px;bottom:calc(-14px - env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:100vw;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,transparent 0%,rgba(9,11,13,.10) 24%,rgba(9,11,13,.28) 52%,rgba(9,11,13,.58) 78%,rgba(9,11,13,.72) 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.18) 24%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.9) 78%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.18) 24%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.9) 78%,#000 100%)}
 .nav-pill{position:absolute;left:0;top:0;z-index:1;border-radius:9999px;background:var(--nav-pill);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);pointer-events:none;transition:transform .26s cubic-bezier(.22,1,.36,1),width .26s cubic-bezier(.22,1,.36,1),top .26s cubic-bezier(.22,1,.36,1),height .26s cubic-bezier(.22,1,.36,1),opacity .16s ease,background-color .2s ease}
 .nav-pill.no-anim{transition:none!important}
 .nav-pill.off{opacity:0}
@@ -536,7 +536,7 @@ input.pin{text-align:center;font-size:23px;letter-spacing:5px;font-weight:700}
 .rb-chev{flex:none;width:18px;height:18px;color:var(--muted);transform:rotate(-90deg);transition:transform .2s ease,color .2s ease}
 .rb-trigger[aria-expanded="true"] .rb-chev{color:var(--accent)}
 /* Report settings drawer: bottom sheet on mobile, right-side slide-over on tablet/desktop */
-.rep-drawer-bg{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(6,0,16,.64);-webkit-backdrop-filter:blur(4px) saturate(120%);backdrop-filter:blur(4px) saturate(120%)}
+.rep-drawer-bg{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(9,11,13,.68);-webkit-backdrop-filter:blur(4px) saturate(120%);backdrop-filter:blur(4px) saturate(120%)}
 .rep-drawer-bg.show{display:flex;animation:repBgIn .22s ease both}
 .rep-drawer{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92dvh;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,color-mix(in srgb,var(--card) 96%,transparent)),color-mix(in srgb,var(--card) 97%,transparent) 160px);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge-hi),0 -14px 42px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);overflow:hidden;animation:repSheetIn .34s cubic-bezier(.22,1,.36,1) both}
 .rep-drawer-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -694,7 +694,7 @@ td.nt{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .set-row> .ic{width:15px;height:15px;color:var(--muted);opacity:.6}
 .set-empty{margin:14px 2px 2px;padding:18px;border:1px dashed var(--line-strong);border-radius:14px;text-align:center;color:var(--muted);font-size:13.5px}
 .set-empty[hidden],.set-menu-empty[hidden]{display:none!important}
-.set-detail-bar{position:sticky;top:0;z-index:12;display:none;align-items:center;gap:10px;margin:0 0 12px;padding:10px 0 8px;background:rgba(6,0,16,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.set-detail-bar{position:sticky;top:0;z-index:12;display:none;align-items:center;gap:10px;margin:0 0 12px;padding:10px 0 8px;background:rgba(9,11,13,.74);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .settings-view[data-detail="1"] .set-detail-bar{display:flex}
 .set-back{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 13.5px/1.2 var(--font);cursor:pointer;box-shadow:inset 0 1px 0 var(--edge-hi);transition:background-color .15s,border-color .15s,color .15s}
 .set-back:hover{border-color:color-mix(in srgb,var(--accent) 42%,var(--line));background:var(--card-2);color:var(--accent)}
@@ -845,7 +845,7 @@ td.nt{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 #undo{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:65;display:none;align-items:center;justify-content:space-between;gap:12px;max-width:520px;margin:0 auto;padding:10px 12px 10px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;line-height:1.4}
 #undo.show{display:flex;animation:viewIn .2s ease both}
 #undo button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:650 13.5px/1 var(--font);cursor:pointer}
-#cover{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:#060010}
+#cover{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:#090b0d}
 .cover-mark{width:72px;height:72px;border-radius:22px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 .cover-mark svg{width:36px;height:36px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #lock{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent}
@@ -866,25 +866,25 @@ td.nt{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .kv>span:first-child{color:var(--muted);font-size:13.5px}
 .kv b{text-align:right;font-weight:650;overflow-wrap:anywhere}
 
-/* Plasma background: page wrappers are transparent so the fixed canvas shows through.
-   Text that sits directly on the plasma (outside cards) always uses light ink. */
-header.top .brand-name{color:#f6f1ff}
-header.top .sub{color:rgba(228,216,255,.74)}
-header.top .gear{color:#f1eaff}
-header.top .gear:hover,header.top .gear:active,header.top .gear.open{color:#e879f9}
-header.top .brand-mark{background:rgba(168,85,247,.16);color:#f0e2ff;border-color:rgba(216,180,254,.3)}
-header.top .bn{border-color:#0b0418}
-.page-head h1,.set-overview-head h2{color:#f7f3ff}
-.page-head p,.set-overview-head p,.set-section-title h3,.set-detail-name{color:rgba(228,216,255,.76)}
-.log-view .page-head p{max-width:68ch;color:rgba(236,227,255,.9);text-shadow:0 1px 12px rgba(6,0,16,.8),0 1px 2px rgba(6,0,16,.65)}
-.log-summary,.date-h,.plan-note,.add-hint,.rep-foot,.print-note{color:rgba(228,216,255,.76)}
-.log-summary{color:rgba(236,227,255,.88);text-shadow:0 1px 12px rgba(6,0,16,.78),0 1px 2px rgba(6,0,16,.62)}
-.log-summary b,.log-summary .dep,.log-summary .wd{color:#f7f3ff}
+/* Ambient background: page wrappers are transparent so the fixed obsidian glow shows through.
+   Text that sits directly on the background (outside cards) always uses light ink. */
+header.top .brand-name{color:#f2f7f6}
+header.top .sub{color:rgba(203,220,215,.78)}
+header.top .gear{color:#e6efec}
+header.top .gear:hover,header.top .gear:active,header.top .gear.open{color:#5eead4}
+header.top .brand-mark{background:rgba(16,185,129,.16);color:#d1fae5;border-color:rgba(110,231,183,.28)}
+header.top .bn{border-color:#090b0d}
+.page-head h1,.set-overview-head h2{color:#f2f7f6}
+.page-head p,.set-overview-head p,.set-section-title h3,.set-detail-name{color:rgba(203,220,215,.76)}
+.log-view .page-head p{max-width:68ch;color:rgba(220,235,229,.9);text-shadow:0 1px 12px rgba(9,11,13,.8),0 1px 2px rgba(9,11,13,.65)}
+.log-summary,.date-h,.plan-note,.add-hint,.rep-foot,.print-note{color:rgba(203,220,215,.76)}
+.log-summary{color:rgba(220,235,229,.88);text-shadow:0 1px 12px rgba(9,11,13,.78),0 1px 2px rgba(9,11,13,.62)}
+.log-summary b,.log-summary .dep,.log-summary .wd{color:#f2f7f6}
 .log-summary b.dep{color:#6ee7a0}
 .log-summary b.wd{color:#fca5a5}
-.set-empty{margin:14px 2px 2px;padding:18px;border:1px dashed rgba(228,216,255,.28);border-radius:14px;text-align:center;background:rgba(10,4,24,.52);color:rgba(228,216,255,.78);font-size:13.5px}
-.set-detail-bar .set-back{background:rgba(20,12,38,.86);border-color:rgba(228,216,255,.2);color:#f6f1ff}
-.set-detail-bar .set-back:hover{border-color:rgba(232,121,249,.55);background:rgba(46,26,78,.92);color:#f0abfc}
+.set-empty{margin:14px 2px 2px;padding:18px;border:1px dashed rgba(203,220,215,.26);border-radius:14px;text-align:center;background:rgba(9,11,13,.55);color:rgba(203,220,215,.78);font-size:13.5px}
+.set-detail-bar .set-back{background:rgba(15,20,22,.88);border-color:rgba(203,220,215,.2);color:#f2f7f6}
+.set-detail-bar .set-back:hover{border-color:rgba(45,212,191,.55);background:rgba(16,42,38,.92);color:#99f6e4}
 
 /* Magic Bento cards: global-cursor spotlight, glowing bordered edge, subtle 3D tilt,
    tap ripples and a calm ambient border drift for touch/coarse pointers.
@@ -894,7 +894,7 @@ header.top .bn{border-color:#0b0418}
   position:relative; isolation:isolate;
   transform-style:preserve-3d;
   transition:transform .2s ease;
-  --glow-color:168,85,247; /* Violet/purple glow */
+  --glow-color:45,212,191; /* Emerald/mint glow */
   --glow-x:-999px; --glow-y:-999px;
   --mouse-x:-999px; --mouse-y:-999px;
   --glow-opacity:0;
@@ -931,7 +931,7 @@ header.top .bn{border-color:#0b0418}
    so the scale animation grows outward from the pointer. */
 .magic-bento .magic-bento-ripple{
   position:absolute; left:0; top:0; border-radius:50%; pointer-events:none;
-  background:radial-gradient(circle,rgba(233,213,255,.62) 0%,rgba(192,132,252,.4) 30%,rgba(147,51,234,.18) 54%,transparent 70%);
+  background:radial-gradient(circle,rgba(209,250,229,.62) 0%,rgba(52,211,153,.4) 30%,rgba(16,185,129,.18) 54%,transparent 70%);
   transform:scale(0);
   animation:bentoRipple .6s cubic-bezier(.2,.7,.3,1) forwards;
 }
@@ -1044,7 +1044,7 @@ html[data-anim="off"] #sb,html[data-anim="off"] #sb i{transition:none}
   .plan-row-top{flex-wrap:wrap}
 }
 @media print{
-  header.top,nav.bottom,.noprint,.toast,.sheet-bg,#undo,#sb,.notice-card,#plasmaBg,.page-skeleton{display:none!important}
+  header.top,nav.bottom,.noprint,.toast,.sheet-bg,#undo,#sb,.notice-card,.page-skeleton,body::before{display:none!important}
   html,body{height:auto!important;overflow:visible!important;display:block!important;background:#fff!important}
   body{padding:0!important;background:#fff;color:#000}
   main.pages-container{display:block!important;overflow:visible!important;height:auto!important;padding:0!important;max-width:none!important}
