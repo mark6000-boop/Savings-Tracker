@@ -1245,15 +1245,28 @@ function planSheet(p){
   const isNew = !p;
   p = p || {name:"", date:"", target:"", notes:"", minLock:0};
   const floorNow = planFloorOf(p);
-  openSheet(`<h3>${isNew ? "New plan" : "Edit plan"}</h3>
+  let cleanupMenu = null;
+  const menuHtml = isNew ? "" : `<div class="plan-edit-menu-wrap">
+      <button type="button" class="sheet-icon-btn plan-edit-more" id="pMore" aria-label="More plan actions" title="More plan actions" aria-haspopup="menu" aria-expanded="false" aria-controls="pActionsMenu"><span class="plan-edit-more-glyph" aria-hidden="true">⋮</span></button>
+      <div class="plan-edit-menu" id="pActionsMenu" role="menu" aria-labelledby="pMore" hidden>
+        <button type="button" class="plan-edit-item" id="pMove" role="menuitem" tabindex="-1">${ico("swap")}<span>Move funds</span></button>
+        <div class="plan-edit-divider" role="separator"></div>
+        <button type="button" class="plan-edit-item" id="pClose" role="menuitem" tabindex="-1">${ico("archive")}<span>${p.closed ? "Reopen this plan" : "Close this plan"}</span></button>
+        <button type="button" class="plan-edit-item danger" id="pDel" role="menuitem" tabindex="-1">${ico("trash")}<span>Remove this plan</span></button>
+      </div>
+    </div>`;
+  openSheet(`<div class="plan-edit-head">
+      <h3>${isNew ? "New plan" : "Edit plan"}</h3>
+      <div class="plan-edit-head-actions">${menuHtml}<button type="button" class="sheet-icon-btn plan-edit-close" id="pEditClose" aria-label="Close">${ico("x")}</button></div>
+    </div>
     <label>Plan name</label><input id="pn" value="${esc(p.name)}" placeholder="e.g. Japan trip">
     <label>Goal for this plan</label><input id="pt" inputmode="decimal" value="${p.target || ""}" placeholder="Optional. You can change it any time">
     <label>Target date</label><input id="pd" type="date" value="${esc(p.date)}">
     <label>Withdrawal floor (optional)</label><input id="pmin" inputmode="decimal" value="${floorNow ? floorNow.toFixed(2) : ""}" placeholder="0 — keep nothing locked">
     <div class="field-hint">A minimum balance to keep locked in this plan. Withdrawals and outbound moves can't take the plan below this floor. Leave empty for no floor. Changes are written to the security log.</div>
     <label>Notes</label><input id="pno" value="${esc(p.notes)}">
-    <button class="btn" id="pSave">Save</button>
-    ${isNew ? "" : `<button class="btn alt sm" id="pMove">Move funds</button><button class="btn alt sm" id="pClose">${p.closed ? "Reopen this plan" : "Close this plan"}</button><button class="btn alt sm" id="pDel">Remove this plan</button>`}`);
+    <button type="button" class="btn" id="pSave">Save</button>`, () => { if (cleanupMenu) { cleanupMenu(); cleanupMenu = null; } });
+  $("#pEditClose").onclick = closeSheet;
   $("#pSave").onclick = async () => {
     const name = $("#pn").value.trim();
     if (!name) { toast("Give the plan a name"); return; }
@@ -1265,12 +1278,113 @@ function planSheet(p){
     if (nextFloor !== floorNow) await logSec("plan_floor", "", `${name}: withdrawal floor ${floorNow > 0 ? "changed from " + money(floorNow) : "set"} to ${money(nextFloor)}`);
     PLANS = await getAll("plans"); TX = sortTx(await getAll("tx")); closeSheet(); render(); toast("Plan saved");
   };
-  if (!isNew) { $("#pMove").onclick = () => moveSheet(p); $("#pClose").onclick = () => p.closed ? closePlan(p, true) : planBal(p.name) > 0.005 ? moveSheet(p, true, true) : closePlan(p); }
-  if (!isNew) $("#pDel").onclick = async () => {
-    if (TX.some(t => t.cat === p.name)) return toast("This plan has entries, so it can only be renamed");
-    if (!confirm("Remove this plan?")) return;
-    await del("plans", p.id); PLANS = await getAll("plans"); closeSheet(); render();
+  if (!isNew) {
+    cleanupMenu = bindPlanActionsMenu();
+    $("#pMove").onclick = () => moveSheet(p);
+    $("#pClose").onclick = () => p.closed ? closePlan(p, true) : planBal(p.name) > 0.005 ? moveSheet(p, true, true) : closePlan(p);
+    $("#pDel").onclick = async () => {
+      if (TX.some(t => t.cat === p.name)) return toast("This plan has entries, so it can only be renamed");
+      if (!confirm("Remove this plan?")) return;
+      await del("plans", p.id); PLANS = await getAll("plans"); closeSheet(); render();
+    };
+  }
+}
+function bindPlanActionsMenu(){
+  const trigger = $("#pMore"), menu = $("#pActionsMenu"), sheet = $("#sheet");
+  if (!trigger || !menu || !sheet) return () => {};
+  const items = () => [...menu.querySelectorAll('[role="menuitem"]:not([disabled])')];
+  let open = false, docBound = false;
+  const focusItem = which => {
+    const list = items(); if (!list.length) return;
+    const el = which === "last" ? list[list.length - 1] : which === "first" || !which ? list[0] : which;
+    if (el) { try { el.focus({preventScroll:true}); } catch (_) { el.focus(); } }
   };
+  const onDocPointer = e => {
+    if (!open) return;
+    if (trigger.contains(e.target) || menu.contains(e.target)) return;
+    closeMenu(false);
+  };
+  const onDocKey = e => {
+    if (!open || e.key !== "Escape") return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    closeMenu(true);
+  };
+  const bindDoc = () => {
+    if (docBound) return;
+    docBound = true;
+    document.addEventListener("pointerdown", onDocPointer, true);
+    document.addEventListener("keydown", onDocKey, true);
+  };
+  const unbindDoc = () => {
+    if (!docBound) return;
+    docBound = false;
+    document.removeEventListener("pointerdown", onDocPointer, true);
+    document.removeEventListener("keydown", onDocKey, true);
+  };
+  function closeMenu(restoreFocus){
+    if (!open) return;
+    open = false;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.classList.remove("open");
+    unbindDoc();
+    if (restoreFocus && trigger.isConnected) {
+      try { trigger.focus({preventScroll:true}); } catch (_) { trigger.focus(); }
+    }
+  }
+  function openMenu(which){
+    if (open) return;
+    open = true;
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    trigger.classList.add("open");
+    bindDoc();
+    focusItem(which || "first");
+  }
+  trigger.addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (open) closeMenu(false); else openMenu("first");
+  });
+  trigger.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); e.stopPropagation();
+      if (open) focusItem(e.key === "ArrowDown" ? "first" : "last");
+      else openMenu(e.key === "ArrowDown" ? "first" : "last");
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault(); e.stopPropagation(); closeMenu(true);
+    }
+  });
+  menu.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
+    const list = items(); if (!list.length) return;
+    const i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); list[(i + 1 + list.length) % list.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); e.stopPropagation(); list[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); e.stopPropagation(); list[list.length - 1].focus(); }
+    else if (e.key === "Tab") {
+      e.preventDefault(); e.stopPropagation();
+      const tabbables = [...sheet.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
+        .filter(el => !menu.contains(el) && !el.hidden && el.getClientRects().length);
+      const ti = tabbables.indexOf(trigger);
+      const next = tabbables[(ti + (e.shiftKey ? -1 : 1) + tabbables.length) % tabbables.length] || trigger;
+      closeMenu(false);
+      try { next.focus({preventScroll:true}); } catch (_) { next.focus(); }
+    }
+  });
+  menu.addEventListener("click", e => {
+    const item = e.target.closest('[role="menuitem"]');
+    if (!item) return;
+    closeMenu(false);
+    requestAnimationFrame(() => {
+      if (open || !trigger.isConnected || !$("#sheetBg").classList.contains("show")) return;
+      const ae = document.activeElement;
+      if (!ae || ae === document.body || menu.contains(ae)) {
+        try { trigger.focus({preventScroll:true}); } catch (_) { trigger.focus(); }
+      }
+    });
+  }, true);
+  return () => closeMenu(false);
 }
 
 const planBal = n => net(TX.filter(t => t.cat === n));

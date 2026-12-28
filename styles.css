@@ -760,6 +760,31 @@ td.nt{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .sheet-sub{font:600 19px/1.25 var(--font-display)!important;letter-spacing:-.01em;margin:22px 0 4px!important;padding-top:16px;border-top:1px solid var(--line)}
 .sheet .chips{margin-top:10px}
 .sheet .btn+.btn.alt.sm,.sheet .btn.alt.sm+.btn.alt.sm{margin-top:8px}
+/* Edit plan header and overflow actions menu */
+.plan-edit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
+.plan-edit-head h3{min-width:0;margin:0;overflow-wrap:anywhere}
+.plan-edit-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.sheet-icon-btn{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card-2);color:var(--ink);cursor:pointer;transition:border-color .15s,background-color .15s,color .15s,transform .1s}
+.sheet-icon-btn:hover,.sheet-icon-btn.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--card);color:var(--accent)}
+.sheet-icon-btn:active{transform:translateY(1px)}
+.sheet-icon-btn .ic{width:18px;height:18px}
+.plan-edit-more-glyph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font:700 23px/1 var(--font);transform:translateY(-2px);pointer-events:none}
+.plan-edit-menu-wrap{position:relative}
+.plan-edit-menu{position:absolute;top:calc(100% + 8px);right:-50px;z-index:10;width:218px;max-width:calc(100vw - 40px);padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge-hi),0 18px 44px rgba(0,0,0,.48);animation:planMenuIn .14s ease both}
+@keyframes planMenuIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+.plan-edit-menu[hidden]{display:none}
+.plan-edit-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 14px/1.3 var(--font);text-align:left;cursor:pointer;transition:background-color .12s,color .12s}
+.plan-edit-item .ic{flex:none;width:17px;height:17px;color:var(--muted);transition:color .12s}
+.plan-edit-item:hover,.plan-edit-item:focus-visible{background:var(--soft-2);color:var(--ink)}
+.plan-edit-item:hover .ic,.plan-edit-item:focus-visible .ic{color:var(--accent)}
+.plan-edit-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.plan-edit-item.danger{color:var(--wd)}
+.plan-edit-item.danger .ic{color:var(--wd)}
+.plan-edit-item.danger:hover,.plan-edit-item.danger:focus-visible{background:color-mix(in srgb,var(--wd) 13%,transparent);color:var(--wd)}
+.plan-edit-item.danger:hover .ic,.plan-edit-item.danger:focus-visible .ic{color:var(--wd)}
+.plan-edit-divider{height:1px;margin:5px 6px;background:var(--line)}
+html[data-anim="off"] .plan-edit-menu{animation:none}
+@media (prefers-reduced-motion:reduce){.plan-edit-menu{animation:none}}
 .blk{padding:14px 16px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--card-2)}
 .blk label{margin-top:12px}
 .blk label:first-child{margin-top:0}

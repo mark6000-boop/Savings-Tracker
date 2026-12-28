@@ -249,7 +249,7 @@ function openSheet(html, onClose, opts = {}){
   sheet.innerHTML = html;
   enhanceBento(sheet);
   bg.classList.add("show");
-  a11y(sheet); setTimeout(() => { if (!bg.classList.contains("show")) return; const f = sheet.querySelector("input:not([type=file]),select,button"); if (f && !sheet.contains(document.activeElement)) f.focus({preventScroll:true}); }, 60);
+  a11y(sheet); setTimeout(() => { if (!bg.classList.contains("show")) return; const f = sheet.querySelector("input:not([type=file]),select,textarea") || sheet.querySelector("button"); if (f && !sheet.contains(document.activeElement)) f.focus({preventScroll:true}); }, 60);
 }
 function closeSheet(){
   const bg = $("#sheetBg"), sheet = $("#sheet");
@@ -306,6 +306,8 @@ const ICO = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   down: '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
   swap: '<path d="M4 8h15M15.5 4.5 19 8l-3.5 3.5M20 16H5M8.5 12.5 5 16l3.5 3.5"/>',
+  archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>'
 };
 const ico = (name, cls = "") => `<svg class="ic${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name] || ""}</svg>`;
