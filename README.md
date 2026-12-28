@@ -118,7 +118,7 @@ Choose from six customizable visual themes:
 - Ocean
 - Cocoa
 
-The application supports automatic light and dark mode switching. The Cocoa theme pairs warm espresso and amber tones across cards, navigation, badges, the goal gauge, and monthly savings ticks, with accessible contrast in both light and dark mode. Instrument Sans and Fraunces are bundled for crisp, offline typography.
+The application uses a dark-only interface, so it stays dark even when the phone or browser is set to light mode. The Cocoa theme pairs warm espresso and amber tones across cards, navigation, badges, the goal gauge, and monthly savings ticks, with accessible contrast. Instrument Sans and Fraunces are bundled for crisp, offline typography.
 
 **Settings for Every Screen**
 

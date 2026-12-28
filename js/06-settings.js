@@ -92,9 +92,8 @@ function renderMore0(){
         <div class="form-field"><label>Main savings goal <span class="opt">(leave empty for none)</span></label><input id="sGoal" inputmode="decimal" value="${S.goal || ""}"></div>
         <div class="form-field"><label>Currency symbol</label><input id="sCur" value="${esc(S.currency)}" maxlength="4"></div>
       </div>
-      <div class="form-grid two">
+      <div class="form-grid one">
         <div class="form-field"><label>When “Both” is chosen</label><select id="sBoth"><option value="full" ${S.bothMode==="full"?"selected":""}>Full amount for each person (as in your sheet)</option><option value="split" ${S.bothMode==="split"?"selected":""}>Split the amount evenly</option></select></div>
-        <div class="form-field"><label>Theme</label><select id="sTheme">${[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l]) => `<option value="${k}" ${S.theme===k?"selected":""}>${l}</option>`).join("")}</select></div>
       </div>
       <button class="btn" id="sSave">Save settings</button>`, "set-panel-general"),
     privacy: panel("privacy", `<h2>Privacy and protection</h2>

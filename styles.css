@@ -3,56 +3,29 @@
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-stretch:100%;font-display:swap;src:url(assets/fonts/instrument-sans-latin.woff2) format("woff2")}
 /* Global obsidian background: deep emerald/slate ambient glow with a faint dot grid */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#090b0d;background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px),radial-gradient(circle at 20% 0%,rgba(16,185,129,.14),transparent 45%),radial-gradient(circle at 85% 20%,rgba(51,65,85,.18),transparent 40%),radial-gradient(circle at 50% 100%,rgba(15,23,42,.35),transparent 50%);background-size:24px 24px,100% 100%,100% 100%,100% 100%}
+/* Dark theme only: 60% deep charcoal canvas, 30% neutral elevated cards, 10% accent */
 :root{
-  --bg:#f4f6f5; --card:#ffffff; --ink:#14201e; --muted:#5d6d69; --line:#e1e8e6;
-  --accent:#0f766e; --accent-ink:#ffffff; --p1:#e11d74; --p2:#2563eb;
-  --dep:#15803d; --wd:#b91c1c; --wd-ink:#ffffff; --dot-ink:#ffffff; --soft:#e7f3f1; --shadow:none;
-  --card-2:color-mix(in srgb,var(--card) 86%,var(--bg));
-  --soft-2:color-mix(in srgb,var(--soft) 55%,var(--card));
-  --line-strong:color-mix(in srgb,var(--line) 55%,var(--muted));
-  --accent-hover:color-mix(in srgb,var(--accent) 86%,var(--ink));
-  --hero:color-mix(in srgb,var(--ink) 66%,var(--accent));
-  --hero-line:var(--hero);
-  --hero-glow:color-mix(in srgb,#f59e0b 25%,transparent);
-  --hero-glow-2:color-mix(in srgb,#f59e0b 12%,transparent);
-  --hero-ink:#f4f9f7; --hero-muted:#c8dcd6; --hero-accent:color-mix(in srgb,var(--accent) 45%,#fff);
-  --edge-hi:rgba(255,255,255,.75); --card-shadow:0 1px 2px rgba(20,32,30,.05);
-  --goal-track:color-mix(in srgb,var(--line-strong) 72%,var(--soft)); --goal-track-line:var(--line-strong);
-  --nav-bg:#141716; --nav-line:#232726; --nav-pill:#1e2422;
-  --nav-ink:#9ca3af; --nav-ink-hover:#e5e7eb; --nav-active:#2dd4bf;
-  --sheet-bg:rgba(12,8,5,.6);
-  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
-  --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
-/* Dark theme: 60% deep charcoal canvas, 30% neutral elevated cards, 10% accent */
-:root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#0d1110; --card:#161b1a; --ink:#e8eeec; --muted:#98a8a3; --line:#232a28;
   --accent:#2dd4bf; --accent-ink:#04201c; --p1:#dd93b3; --p2:#86aad9;
   --dep:#4ade80; --wd:#f87171; --wd-ink:#2a0a0a; --dot-ink:#14100f; --soft:#1c2523; --shadow:none;
+  --card-2:color-mix(in srgb,var(--card) 86%,var(--bg));
+  --soft-2:color-mix(in srgb,var(--soft) 55%,var(--card));
   --line-strong:#35423e;
+  --accent-hover:color-mix(in srgb,var(--accent) 86%,var(--ink));
   --hero:#121917; --hero-line:color-mix(in srgb,var(--accent) 26%,var(--line));
-  --hero-glow:color-mix(in srgb,#f59e0b 20%,transparent);
+  --hero-glow:color-mix(in srgb,#f59e0b 20%,transparent); --hero-glow-2:color-mix(in srgb,#f59e0b 12%,transparent);
   --hero-ink:#f2f7f6; --hero-muted:#9aada8; --hero-accent:var(--accent);
   --edge-hi:rgba(255,255,255,.05); --card-shadow:0 1px 2px rgba(0,0,0,.22);
-  --goal-track:color-mix(in srgb,var(--line-strong) 82%,var(--soft));
+  --goal-track:color-mix(in srgb,var(--line-strong) 82%,var(--soft)); --goal-track-line:var(--line-strong);
   --nav-bg:color-mix(in srgb,var(--bg) 72%,#000); --nav-line:color-mix(in srgb,var(--accent) 22%,var(--bg)); --nav-pill:color-mix(in srgb,var(--accent) 20%,var(--nav-bg));
   --nav-ink:color-mix(in srgb,var(--ink) 72%,var(--nav-bg)); --nav-ink-hover:var(--ink); --nav-active:var(--accent);
   --sheet-bg:rgba(4,6,6,.62);
+  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 /* Cocoa: warm espresso and amber. Static surface tokens pair with the palette colors applied by applyTheme(). */
 html[data-pal="cocoa"]{
-  --bg:#f2e7d8; --card:#fffcf7; --ink:#2b1a0e; --muted:#6a5140; --line:#e4d3be; --line-strong:#b09578;
-  --soft:#fbeccf; --accent:#92400e; --accent-ink:#ffffff; --p1:#c2185b; --p2:#1f5fd1;
-  --dep:#15803d; --wd:#b91c1c; --wd-ink:#ffffff; --dot-ink:#ffffff;
-  --hero:#2a1a10; --hero-line:color-mix(in srgb,#e0a35c 36%,#2a1a10);
-  --hero-glow:color-mix(in srgb,#e6a250 28%,transparent); --hero-glow-2:color-mix(in srgb,#e6a250 12%,transparent);
-  --hero-ink:#fff7ed; --hero-muted:#dcc5a9; --hero-accent:#f2b872;
-  --edge-hi:rgba(255,255,255,.9); --card-shadow:0 1px 2px rgba(43,26,14,.06);
-  --goal-track:#c2a98d; --goal-track-line:#9c8064;
-  --nav-bg:#1c130d; --nav-line:#3b2a1e; --nav-pill:#34241a; --nav-ink:#c7b5a3; --nav-ink-hover:#f6e8d6; --nav-active:#f3bd77;
-  --sheet-bg:rgba(22,13,7,.56);
-}
-html[data-pal="cocoa"][data-theme="dark"]{
   --bg:#0f0a07; --card:#1f1812; --ink:#f5ece1; --muted:#bba896; --line:#3b2c21; --line-strong:#75604c;
   --soft:#2a2018; --accent:#d6a15e; --accent-ink:#2a1a08; --p1:#f08fb8; --p2:#7fb3f2;
   --dep:#5fd486; --wd:#ff8178; --wd-ink:#2a0a0a; --dot-ink:#1a120c;
@@ -63,34 +36,6 @@ html[data-pal="cocoa"][data-theme="dark"]{
   --goal-track:#644f3c; --goal-track-line:#8a6a4c;
   --nav-bg:#1a120d; --nav-line:#3d2d20; --nav-pill:#37271b; --nav-ink:#c9b6a3; --nav-ink-hover:#f8ead8; --nav-active:#f5c07c;
   --sheet-bg:rgba(6,4,2,.66);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0d1110; --card:#161b1a; --ink:#e8eeec; --muted:#98a8a3; --line:#232a28;
-    --accent:#2dd4bf; --accent-ink:#04201c; --p1:#dd93b3; --p2:#86aad9;
-    --dep:#4ade80; --wd:#f87171; --wd-ink:#2a0a0a; --dot-ink:#14100f; --soft:#1c2523; --shadow:none;
-    --line-strong:#35423e;
-    --hero:#121917; --hero-line:color-mix(in srgb,var(--accent) 26%,var(--line));
-    --hero-glow:color-mix(in srgb,#f59e0b 20%,transparent);
-    --hero-ink:#f2f7f6; --hero-muted:#9aada8; --hero-accent:var(--accent);
-    --edge-hi:rgba(255,255,255,.05); --card-shadow:0 1px 2px rgba(0,0,0,.22);
-    --goal-track:color-mix(in srgb,var(--line-strong) 82%,var(--soft));
-    --nav-bg:color-mix(in srgb,var(--bg) 72%,#000); --nav-line:color-mix(in srgb,var(--accent) 22%,var(--bg)); --nav-pill:color-mix(in srgb,var(--accent) 20%,var(--nav-bg));
-    --nav-ink:color-mix(in srgb,var(--ink) 72%,var(--nav-bg)); --nav-ink-hover:var(--ink); --nav-active:var(--accent);
-    --sheet-bg:rgba(4,6,6,.62);
-  }
-  html[data-pal="cocoa"]:not([data-theme="light"]){
-    --bg:#0f0a07; --card:#1f1812; --ink:#f5ece1; --muted:#bba896; --line:#3b2c21; --line-strong:#75604c;
-    --soft:#2a2018; --accent:#d6a15e; --accent-ink:#2a1a08; --p1:#f08fb8; --p2:#7fb3f2;
-    --dep:#5fd486; --wd:#ff8178; --wd-ink:#2a0a0a; --dot-ink:#1a120c;
-    --hero:#1a120d; --hero-line:color-mix(in srgb,#e6ad68 34%,#1a120d);
-    --hero-glow:color-mix(in srgb,#f0aa55 24%,transparent); --hero-glow-2:color-mix(in srgb,#f0aa55 10%,transparent);
-    --hero-ink:#fbf4ea; --hero-muted:#d6bfa4; --hero-accent:#f4bd77;
-    --edge-hi:rgba(255,223,180,.075); --card-shadow:0 1px 2px rgba(0,0,0,.35);
-    --goal-track:#644f3c; --goal-track-line:#8a6a4c;
-    --nav-bg:#1a120d; --nav-line:#3d2d20; --nav-pill:#37271b; --nav-ink:#c9b6a3; --nav-ink-hover:#f8ead8; --nav-active:#f5c07c;
-    --sheet-bg:rgba(6,4,2,.66);
-  }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -1052,7 +997,7 @@ html[data-anim="off"] #sb,html[data-anim="off"] #sb i{transition:none}
   .page.active{display:block!important;height:auto!important;overflow:visible!important;padding:0!important}
   .magic-bento{transform:none!important;overflow:visible}
   .magic-bento::before,.magic-bento::after,.magic-bento .magic-bento-layer,.magic-bento .magic-bento-ripple{display:none!important}
-  :root,:root[data-theme],:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--card-2:#fff;--ink:#000;--muted:#444;--line:#ccc;--line-strong:#ccc;--soft:#eee;--soft-2:#fff;--accent:#0f766e;--accent-ink:#fff;--dep:#15803d;--wd:#b91c1c;--wd-ink:#fff;--p1:#000;--p2:#000}
+  :root{--bg:#fff;--card:#fff;--card-2:#fff;--ink:#000;--muted:#444;--line:#ccc;--line-strong:#ccc;--soft:#eee;--soft-2:#fff;--accent:#0f766e;--accent-ink:#fff;--dep:#15803d;--wd:#b91c1c;--wd-ink:#fff;--p1:#000;--p2:#000}
   .card{box-shadow:none;break-inside:avoid;border-color:#ccc}
   .hero{background:#fff!important;border-color:#ccc!important;color:#000!important}
   .hero .big,.hero h2,.hero-label,.hero-sub,.goal-pct,.goal-of,.goal-foot,.goal-foot b{color:#000!important}

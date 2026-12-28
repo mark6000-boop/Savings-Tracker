@@ -147,7 +147,7 @@ document.addEventListener("click", async e => {
       document.querySelectorAll("[data-nm]").forEach(i => { S.names = {...S.names, [i.dataset.nm]:i.value.trim() || ("Person " + i.dataset.nm.slice(1))}; });
       S.goal = validAmount($("#sGoal").value) || 0;
       S.currency = $("#sCur").value.trim() || "₱";
-      S.bothMode = $("#sBoth").value; S.theme = $("#sTheme").value;
+      S.bothMode = $("#sBoth").value;
       await saveSettings(); applyTheme(); render(); return toast("Settings saved");
     }
     case "reset": {

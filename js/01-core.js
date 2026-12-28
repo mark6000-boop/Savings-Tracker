@@ -32,7 +32,7 @@ const DEFAULTS = {
   names: {p1: "Atiya", p2: "Marky"}, ids: ["p1", "p2"], off: {},
   goal: 10000,
   currency: "₱",
-  theme: "auto",
+  theme: "dark",
   bothMode: "full",
   rcDays: 3, autoBak: true, encFiles: false, cover: true, lockMin: 0, pal:"teal", anim:"full", mascot:"🐷", rad:"soft", font:"system", av:{p1:"", p2:""}, pc:{},
   spend: [{n:"Jeepney fare", r:false}, {n:"Load", r:false}, {n:"Food", r:true}, {n:"Bills", r:true}, {n:"Medicine", r:true}, {n:"Other", r:true}]
@@ -52,7 +52,7 @@ let SET = {tab:"overview", q:"", jump:false, keepSide:false, focus:""};
 const SET_SECS = [
   {id:"security", label:"Security", sub:"Passwords & security log", icon:"lock", group:"Security & Privacy", kw:"security passwords password pin cognitive log atiya marky change security log"},
   {id:"privacy", label:"Privacy and protection", sub:"Encryption, lock & health check", icon:"eye", group:"Security & Privacy", kw:"privacy protection encryption files recent apps auto lock cover receipt photos purge health check privacy notice version data inventory"},
-  {id:"general", label:"General", sub:"App title, people, goal, theme", icon:"sliders", group:"Preferences", kw:"general app title people active inactive add person names goal currency both split theme save settings"},
+  {id:"general", label:"General", sub:"App title, people, goal, currency", icon:"sliders", group:"Preferences", kw:"general app title people active inactive add person names goal currency both split save settings"},
   {id:"personalize", label:"Make it yours", sub:"Theme, mascot, avatars, fonts", icon:"palette", group:"Preferences", kw:"make it yours color theme palette rose mascot avatar corners round sharp soft font classic rounded playful animations person colors"},
   {id:"alerts", label:"Alerts and notifications", sub:"Alerts bell & phone alerts", icon:"bell", group:"Preferences", kw:"alerts notifications bell phone notification pinned summary allow milestones"},
   {id:"backups", label:"Automatic backups", sub:"Snapshots and copies", icon:"backup", group:"Data & Backups", kw:"automatic backups snapshots backup now save copy outside app restore download snapshots"},
@@ -189,9 +189,9 @@ const PALS = [["teal", "Teal", "🌿"], ["rose", "Rose", "🌸", ["#db2777", "#f
 const MASC = ["🐷", "🐱", "🐶", "🐰", "🦊", "🐼", "🐥", "⭐", "🌈", "🪙"], AVS = ["", "🌸", "🐻", "🦊", "🐰", "🐱", "🐶", "🌙", "⭐"];
 const FONTS = {system:'"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', rounded:'ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif', classic:'Georgia,"Times New Roman",serif', playful:'"Comic Sans MS","Comic Neue","Chalkboard SE",cursive,system-ui'};
 const FONTD = {system:'"Fraunces",Georgia,"Times New Roman",serif', rounded:'ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif', classic:'Georgia,"Times New Roman",serif', playful:'"Comic Sans MS","Comic Neue","Chalkboard SE",cursive,system-ui'};
-(function(){ let css = ""; for (const [id, , , L, D] of PALS) { if (!L) continue;
-  const l = `--accent:${L[0]};--accent-ink:${L[1]};--soft:${L[2]};--bg:${L[3]};`, d = `--accent:${D[0]};--accent-ink:${D[1]};--soft:${D[2]};--bg:${D[3]};--card:${D[4]};`;
-  css += `html[data-pal="${id}"]{${l}}html[data-pal="${id}"][data-theme="dark"]{${d}}@media(prefers-color-scheme:dark){html[data-pal="${id}"]:not([data-theme="light"]){${d}}}`; }
+(function(){ let css = ""; for (const [id, , , , D] of PALS) { if (!D) continue;
+  const d = `--accent:${D[0]};--accent-ink:${D[1]};--soft:${D[2]};--bg:${D[3]};--card:${D[4]};`;
+  css += `html[data-pal="${id}"]{${d}}`; }
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); })();
 const avOf = p => (S.av && S.av[p]) || "";
 /* Monochrome line icons (1.5 thin stroke, same weight as the bottom navigation) */
@@ -235,9 +235,8 @@ function applyTheme(){
   if (typeof moveNavPill === "function") requestAnimationFrame(() => moveNavPill(true));
 }
 function applyTheme0(){
-  if (S.theme === "auto") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", S.theme);
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0f766e";
+  document.documentElement.setAttribute("data-theme", "dark");
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2dd4bf";
 }
 function validAmount(v){
   const n = Math.round(parseFloat(String(v).replace(/,/g, "")) * 100) / 100;
